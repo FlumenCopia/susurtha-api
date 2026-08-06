@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
 import { User } from '../models/User.model';
 import { Role } from '../models/Role.model';
 import { Branch } from '../models/Branch.model';
@@ -1142,6 +1144,38 @@ async function seedProductionDatabase() {
         isSystem: true,
       },
     ]);
+
+    // ==========================================
+    // 14. MEDIA LIBRARY ASSETS SEEDING
+    // ==========================================
+    console.log('14. Seeding Media Library Assets from Uploads directory...');
+    const uploadsDir = path.join(__dirname, '../../uploads');
+    if (fs.existsSync(uploadsDir)) {
+      const files = fs.readdirSync(uploadsDir);
+      const mediaDocs = files.map((file) => {
+        const ext = path.extname(file).toLowerCase();
+        let mimeType = 'application/octet-stream';
+        if (['.webp', '.jpg', '.jpeg', '.png', '.gif', '.svg'].includes(ext)) {
+          mimeType = `image/${ext === '.jpg' ? 'jpeg' : ext.replace('.', '')}`;
+        } else if (['.mp4', '.webm', '.mov'].includes(ext)) {
+          mimeType = `video/${ext.replace('.', '')}`;
+        }
+        const filePath = path.join(uploadsDir, file);
+        const stat = fs.statSync(filePath);
+        return {
+          filename: file,
+          originalName: file,
+          mimeType,
+          size: stat.size,
+          url: `/uploads/${file}`,
+          folder: file.startsWith('dr_') ? 'doctors' : file.startsWith('kowdiar_') ? 'gallery' : file.startsWith('dept_') ? 'departments' : 'general',
+          altText: file.replace(/\.[^/.]+$/, '').replace(/[_]/g, ' '),
+          isDeleted: false,
+        };
+      });
+      await MediaFile.insertMany(mediaDocs);
+      console.log(`• Seeded ${mediaDocs.length} Media Asset items into Media Library`);
+    }
 
     console.log('=====================================================');
     console.log('AUTHENTIC PRODUCTION SEEDING COMPLETED SUCCESSFULLY!');
