@@ -218,20 +218,20 @@ router.post('/upload', upload.single('file'), requirePermission('media-library:w
   // Auto-optimize uploaded images/videos (Sharp -> WebP for images, FFmpeg -> compressed MP4 for videos)
   const optimized = await optimizeUploadedFile(req.file);
 
-  const fileUrl = `/uploads/${optimized.filename}`;
+  const relativeUrl = `/uploads/${optimized.filename}`;
 
   const mediaRecord = await MediaFile.create({
     filename: optimized.filename,
     originalName: optimized.originalname,
     mimeType: optimized.mimetype,
     size: optimized.size,
-    url: fileUrl,
+    url: relativeUrl,
     folder: 'general',
   });
 
   return res.status(201).json({
     success: true,
-    url: fileUrl,
+    url: relativeUrl,
     data: mediaRecord,
     message: 'File uploaded and optimized successfully',
   });
