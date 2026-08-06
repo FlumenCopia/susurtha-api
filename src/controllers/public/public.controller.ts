@@ -127,9 +127,9 @@ export class PublicController {
     try {
       const [branches, doctors, departments, packages, testimonials, faqs, conditions, treatments, settingsList] = await Promise.all([
         Branch.find({ status: 'ACTIVE', isDeleted: false }).select('name code type tagline address contact opdTimings bedCapacity features isMainBranch coverImage').limit(10),
-        Doctor.find({ status: 'ACTIVE', isDeleted: false }).populate('departmentId', 'title slug').select('name slug designation qualifications experienceYears photo photoUrl bio specialties languagesSpoken availability isDirector isFeatured').limit(15),
+        Doctor.find({ status: 'ACTIVE', isDeleted: false }).populate('departmentId', 'title slug').populate('assignedBranchIds', 'name code type').select('name slug designation qualifications registrationNumber experienceYears experienceText photo photoUrl bio rating quote consultationFee specialties languagesSpoken availability sortOrder isDirector isFeatured assignedBranchIds departmentId').limit(15),
         Department.find({ status: 'ACTIVE', isDeleted: false }).select('title slug code tagline overview icon image photo isFeatured').limit(12),
-        CarePackage.find({ status: 'ACTIVE', isDeleted: false }).select('title slug subtitle durationDays overview inclusions targetAilments price isFeatured bannerImage').limit(10),
+        CarePackage.find({ status: 'ACTIVE', isDeleted: false }).select('title slug subtitle durationDays overview inclusions targetAilments price isFeatured coverImage image galleryImages assignedBranchIds').limit(10),
         Testimonial.find({ status: 'ACTIVE', isFeatured: true, isDeleted: false }).select('patientName patientLocation treatmentReceived rating reviewText patientPhoto videoUrl').limit(10),
         FAQ.find({ status: 'ACTIVE', isDeleted: false }).select('question answer category').limit(10),
         Condition.find({ status: 'published', isDeleted: false }).select('title slug category shortDescription coverImage isFeatured').limit(12),
@@ -250,7 +250,7 @@ export class PublicController {
         }
       }
 
-      if (category && category !== 'ALL') {
+      if (category && String(category).toUpperCase() !== 'ALL') {
         const dept = await Department.findOne({
           $or: [{ slug: category }, { title: new RegExp(category as string, 'i') }],
         });
@@ -276,7 +276,7 @@ export class PublicController {
         Doctor.find(query)
           .populate('departmentId', 'title slug')
           .populate('assignedBranchIds', 'name code type')
-          .select('name slug designation qualifications experienceYears photo photoUrl bio specialties languagesSpoken availability consultationFee isDirector isFeatured assignedBranchIds departmentId')
+          .select('name slug designation qualifications registrationNumber experienceYears experienceText photo photoUrl bio rating quote consultationFee specialties languagesSpoken availability sortOrder isDirector isFeatured assignedBranchIds departmentId')
           .sort({ sortOrder: 1, createdAt: -1 })
           .skip(skip)
           .limit(limit),
@@ -525,13 +525,24 @@ export class PublicController {
 
   // POST /api/v1/public/appointment
   static async bookAppointment(req: Request, res: Response) {
-    const { name, phone, email, date, doctorId, branchId, symptoms, timeSlot, preferredTimeSlot } = req.body;
+    const { name, phone, email, date, doctorId, branchId, symptoms, timeSlot, preferredTimeSlot, consultationMode, patientAge, patientGender } = req.body;
     if (!name || !phone) {
       throw ApiError.badRequest('Name and Phone are required for booking');
     }
 
+    // Map frontend consultationMode to backend consultationType enum
+    const consultationModeMap: Record<string, string> = {
+      ONLINE: 'ONLINE_VIDEO',
+      IN_PERSON: 'OPD_INPERSON',
+      ONLINE_VIDEO: 'ONLINE_VIDEO',
+      OPD_INPERSON: 'OPD_INPERSON',
+      HOME_VISIT: 'HOME_VISIT',
+    };
+    const consultationType = consultationModeMap[(consultationMode || 'IN_PERSON').toUpperCase()] || 'OPD_INPERSON';
+
     let finalBranchId = branchId;
-    if (!finalBranchId && doctorId) {
+    // For online consultations, branch is optional — skip branch requirement
+    if (!finalBranchId && consultationType !== 'ONLINE_VIDEO' && doctorId) {
       try {
         const doc = await Doctor.findById(doctorId);
         if (doc && doc.assignedBranchIds && doc.assignedBranchIds.length > 0) {
@@ -556,11 +567,14 @@ export class PublicController {
       patientName: name,
       patientPhone: phone,
       patientEmail: email || '',
+      patientAge: patientAge ? parseInt(String(patientAge), 10) : undefined,
+      patientGender: patientGender ? (patientGender.toUpperCase() as 'MALE' | 'FEMALE' | 'OTHER') : undefined,
       preferredDate: date ? new Date(date) : new Date(),
       preferredTimeSlot: slot,
       doctorId: doctorId || undefined,
       branchId: finalBranchId || undefined,
       symptomsNote: symptoms || '',
+      consultationType,
       status: 'PENDING',
     });
 

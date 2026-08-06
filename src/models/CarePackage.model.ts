@@ -7,6 +7,8 @@ export interface ICarePackage extends Document {
   durationDays: number;
   assignedBranchIds: Schema.Types.ObjectId[];
   overview: string;
+  icon?: string;
+  meta?: string;
   inclusions: string[];
   exclusions: string[];
   targetAilments: string[];
@@ -27,6 +29,8 @@ const CarePackageSchema = new Schema<ICarePackage>(
     durationDays: { type: Number, required: true, default: 7 },
     assignedBranchIds: [{ type: Schema.Types.ObjectId, ref: 'Branch' }],
     overview: { type: String, default: '' },
+    icon: { type: String, default: 'lotus' },
+    meta: { type: String, default: '' },
     inclusions: [{ type: String }],
     exclusions: [{ type: String }],
     targetAilments: [{ type: String }],

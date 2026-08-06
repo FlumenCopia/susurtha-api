@@ -2,7 +2,7 @@ import { Schema, model, Document } from 'mongoose';
 
 export interface IInfrastructure extends Document {
   title: string;
-  category: 'ROOMS' | 'PANCHAKARMA_SUITES' | 'OPERATING_THEATRE' | 'PHYSIOTHERAPY' | 'YOGA_HALL' | 'AYUR_VILLAGE' | 'OTHER';
+  category: 'ROOMS' | 'PANCHAKARMA_SUITES' | 'OPERATING_THEATRE' | 'PHYSIOTHERAPY' | 'YOGA_HALL' | 'AYUR_VILLAGE' | 'RESEARCH_FACILITY' | 'OTHER';
   branchId: Schema.Types.ObjectId;
   description: string;
   specifications: string[];
@@ -20,7 +20,7 @@ const InfrastructureSchema = new Schema<IInfrastructure>(
     title: { type: String, required: true, trim: true },
     category: {
       type: String,
-      enum: ['ROOMS', 'PANCHAKARMA_SUITES', 'OPERATING_THEATRE', 'PHYSIOTHERAPY', 'YOGA_HALL', 'AYUR_VILLAGE', 'OTHER'],
+      enum: ['ROOMS', 'PANCHAKARMA_SUITES', 'OPERATING_THEATRE', 'PHYSIOTHERAPY', 'YOGA_HALL', 'AYUR_VILLAGE', 'RESEARCH_FACILITY', 'OTHER'],
       required: true,
     },
     branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: false },

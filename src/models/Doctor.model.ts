@@ -7,11 +7,14 @@ export interface IDoctor extends Document {
   qualifications: string; // e.g. BAMS, MD (Ayurveda)
   registrationNumber?: string;
   experienceYears: number;
+  experienceText?: string;
   departmentId: Schema.Types.ObjectId;
   assignedBranchIds: Schema.Types.ObjectId[];
   bio: string;
   photo?: string;
   photoUrl?: string;
+  rating?: number;
+  quote?: string;
   consultationFee: number;
   availability: {
     branchId: Schema.Types.ObjectId;
@@ -35,10 +38,14 @@ const DoctorSchema = new Schema<IDoctor>(
     qualifications: { type: String, required: true },
     registrationNumber: { type: String },
     experienceYears: { type: Number, default: 0 },
+    experienceText: { type: String },
     departmentId: { type: Schema.Types.ObjectId, ref: 'Department', required: true },
     assignedBranchIds: [{ type: Schema.Types.ObjectId, ref: 'Branch', required: true }],
     bio: { type: String, required: true },
     photo: { type: String },
+    photoUrl: { type: String },
+    rating: { type: Number, default: 4.9 },
+    quote: { type: String },
     consultationFee: { type: Number, default: 0 },
     availability: [
       {

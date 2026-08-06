@@ -7,6 +7,7 @@ export interface ICondition extends Document {
   shortDescription: string;
   fullDescription: string;
   coverImage?: string;
+  reviewerName?: string;
   ayurvedicRootCause?: string;
   symptoms: string[];
   recommendedTreatmentIds: mongoose.Types.ObjectId[];
@@ -36,6 +37,7 @@ const ConditionSchema = new Schema<ICondition>(
     shortDescription: { type: String, required: true },
     fullDescription: { type: String, required: true },
     coverImage: { type: String, default: '' },
+    reviewerName: { type: String, default: 'Dr. Krishnakumar K.' },
     ayurvedicRootCause: { type: String, default: '' },
     symptoms: [{ type: String }],
     recommendedTreatmentIds: [{ type: Schema.Types.ObjectId, ref: 'Treatment' }],
