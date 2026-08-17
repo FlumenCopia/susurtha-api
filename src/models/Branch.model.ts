@@ -5,6 +5,7 @@ export interface IBranch extends Document {
   code: string; // e.g. KTK, KWR
   type: 'INPATIENT_HOSPITAL' | 'CITY_CLINIC' | 'DIAGNOSTIC_CENTER';
   tagline?: string;
+  mapsUrl?: string;
   address: {
     street: string;
     city: string;
@@ -40,6 +41,7 @@ const BranchSchema = new Schema<IBranch>(
       default: 'INPATIENT_HOSPITAL',
     },
     tagline: { type: String },
+    mapsUrl: { type: String, default: '' },
     address: {
       street: { type: String, required: true },
       city: { type: String, required: true },

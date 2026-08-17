@@ -37,15 +37,17 @@ async function testAllModels() {
     const token = loginRes.data.token;
     console.log('✓ Login Successful! Received Bearer Token.');
 
+    const ts = Date.now();
+
     // 2. Create Branch
     console.log('\n2. Testing Branch (Create & Update)...');
     const branchRes = await request('/branches', 'POST', {
-      name: 'Susrutha Trivandrum Main Hospital',
-      code: 'TVM',
+      name: `Susrutha Test Hospital ${ts}`,
+      code: `T${ts.toString().slice(-4)}`,
       type: 'INPATIENT_HOSPITAL',
       tagline: '40-Bed Panchakarma Hospital',
       address: { street: 'Main Hospital Road', city: 'Thiruvananthapuram', state: 'Kerala', pincode: '695001' },
-      contact: { phone: ['+91 96566 56736'], email: 'tvm@susruthaayurveda.com' },
+      contact: { phone: ['+91 96566 56736'], email: `tvm_${ts}@susruthaayurveda.com` },
       opdTimings: '09:00 AM - 07:00 PM',
       bedCapacity: 40,
       features: ['OPD', 'IPD', 'Pharmacy'],
@@ -63,8 +65,8 @@ async function testAllModels() {
     // 3. Create Department
     console.log('\n3. Testing Department (Create & Update)...');
     const deptRes = await request('/departments', 'POST', {
-      title: 'Panchakarma & Bio-Purification',
-      code: 'D101',
+      title: `Panchakarma Test Dept ${ts}`,
+      code: `D${ts.toString().slice(-4)}`,
       tagline: 'Kerala Ayurvedic Detoxification',
       overview: 'Comprehensive Kerala Ayurvedic protocols under senior physicians.',
       status: 'ACTIVE',
@@ -80,11 +82,11 @@ async function testAllModels() {
     // 4. Create Doctor
     console.log('\n4. Testing Doctor (Create & Update)...');
     const docRes = await request('/doctors', 'POST', {
-      name: 'Dr. Krishnakumar Varma',
+      name: `Dr. Krishnakumar Varma ${ts}`,
       designation: 'Chief Medical Officer',
       qualifications: 'BAMS, MD (Ayurveda)',
       experienceYears: 20,
-      registrationNumber: 'TCMC/AYU/12045',
+      registrationNumber: `TCMC/AYU/${ts.toString().slice(-5)}`,
       departmentId: deptId,
       assignedBranchIds: [branchId],
       bio: 'Senior physician specializing in Panchakarma.',
@@ -106,7 +108,7 @@ async function testAllModels() {
     // 5. Create Condition
     console.log('\n5. Testing Condition (Create & Update)...');
     const condRes = await request('/conditions', 'POST', {
-      title: 'Rheumatoid & Osteoarthritis',
+      title: `Rheumatoid & Osteoarthritis ${ts}`,
       category: 'Joint & Spine',
       shortDescription: 'Ayurvedic non-surgical protocol for arthritis.',
       fullDescription: 'Comprehensive inpatient and outpatient care.',
@@ -126,7 +128,7 @@ async function testAllModels() {
     // 6. Create Treatment
     console.log('\n6. Testing Treatment (Create & Update)...');
     const treatRes = await request('/treatments', 'POST', {
-      title: 'Abhyangam (Warm Oil Massage)',
+      title: `Abhyangam Test ${ts}`,
       category: 'Panchakarma',
       shortDescription: 'Classical Ayurvedic oil massage.',
       fullDescription: 'Traditional body therapy.',
@@ -149,7 +151,7 @@ async function testAllModels() {
     // 7. Create Care Package
     console.log('\n7. Testing Care Package (Create & Update)...');
     const pkgRes = await request('/packages', 'POST', {
-      title: '7-Day Panchakarma Rejuvenation',
+      title: `7-Day Panchakarma Rejuvenation ${ts}`,
       subtitle: 'Inpatient Recovery & Detox Program',
       durationDays: 7,
       assignedBranchIds: [branchId],
@@ -171,7 +173,7 @@ async function testAllModels() {
     // 8. Create Infrastructure / Facility
     console.log('\n8. Testing Infrastructure (Create & Update)...');
     const infraRes = await request('/infrastructure', 'POST', {
-      title: 'Panchakarma Detox Suite #1',
+      title: `Panchakarma Detox Suite ${ts}`,
       category: 'PANCHAKARMA_SUITES',
       branchId: branchId,
       description: 'Traditional Wooden Droni therapy suite.',
@@ -189,13 +191,13 @@ async function testAllModels() {
     // 9. Create Blog
     console.log('\n9. Testing Blog (Create & Update)...');
     const blogRes = await request('/blogs', 'POST', {
-      title: 'Understanding Panchakarma Detox',
+      title: `Understanding Panchakarma Detox ${ts}`,
       category: 'Panchakarma',
       author: 'Dr. Krishnakumar Varma',
       readTime: '5 min read',
       excerpt: 'Dietary and lifestyle tips for Panchakarma.',
       content: 'Detailed explanation of Panchakarma therapies...',
-      branchCode: 'TVM',
+      branchCode: `T${ts.toString().slice(-4)}`,
       status: 'PUBLISHED',
     }, token);
     const blogId = blogRes.data._id;
@@ -228,7 +230,7 @@ async function testAllModels() {
     // 11. Create Ecosystem
     console.log('\n11. Testing Ecosystem (Create & Update)...');
     const ecoRes = await request('/ecosystem', 'POST', {
-      title: 'Herbal Garden Research Center',
+      title: `Herbal Garden Research Center ${ts}`,
       pillarType: 'herbal_garden',
       tagline: 'Organic Cultivation',
       description: 'Cultivating authentic medicinal herbs.',
@@ -245,7 +247,7 @@ async function testAllModels() {
     // 12. Create Video
     console.log('\n12. Testing Video (Create & Update)...');
     const vidRes = await request('/videos', 'POST', {
-      title: 'Hospital Tour & Care Overview',
+      title: `Hospital Tour & Care Overview ${ts}`,
       category: 'facility_tour',
       youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       videoHost: 'youtube',
@@ -264,7 +266,7 @@ async function testAllModels() {
     // 13. Create Gallery Album
     console.log('\n13. Testing Gallery Album (Create & Update)...');
     const galRes = await request('/gallery', 'POST', {
-      title: 'Campus Overview Gallery',
+      title: `Campus Overview Gallery ${ts}`,
       category: 'infrastructure',
       description: 'High-res photos of the hospital campus.',
       mediaItems: [{ url: 'https://example.com/photo.jpg', caption: 'Main Gate', mediaType: 'image', sortOrder: 1 }],
@@ -282,7 +284,7 @@ async function testAllModels() {
     // 14. Create Affiliation
     console.log('\n14. Testing Affiliation (Create & Update)...');
     const affRes = await request('/affiliations', 'POST', {
-      title: 'NABH Accreditation Board',
+      title: `NABH Accreditation Board ${ts}`,
       category: 'accreditation',
       issuingBody: 'National Accreditation Board',
       validityYear: '2026',
@@ -300,7 +302,7 @@ async function testAllModels() {
     // 15. Create News Event
     console.log('\n15. Testing News Event (Create & Update)...');
     const newsRes = await request('/news-events', 'POST', {
-      title: 'Expansion of Inpatient Panchakarma Center',
+      title: `Expansion of Inpatient Panchakarma Center ${ts}`,
       type: 'press_release',
       publisherName: 'The Hindu',
       summary: 'Susrutha opens new 40-bed facility.',
@@ -319,7 +321,7 @@ async function testAllModels() {
     // 16. Create FAQ
     console.log('\n16. Testing FAQ (Create & Update)...');
     const faqRes = await request('/faqs', 'POST', {
-      question: 'What are the admission rules for Panchakarma?',
+      question: `What are the admission rules for Panchakarma? ${ts}`,
       answer: 'Patients are evaluated by a senior Vaidya prior to admission.',
       category: 'PANCHAKARMA',
       sortOrder: 1,
@@ -336,7 +338,7 @@ async function testAllModels() {
     // 17. Create User & Role
     console.log('\n17. Testing Role & User (Create & Update)...');
     const roleRes = await request('/roles', 'POST', {
-      name: 'CONTENT_MANAGER',
+      name: `CONTENT_MANAGER_${ts}`,
       displayName: 'Content Manager',
       description: 'Manages blogs, news, gallery and videos.',
       permissions: ['blogs:write', 'news:write'],
@@ -347,7 +349,7 @@ async function testAllModels() {
 
     const userRes = await request('/users', 'POST', {
       name: 'Test Staff User',
-      email: 'staff@susruthaayurveda.com',
+      email: `staff_${ts}@susruthaayurveda.com`,
       phone: '+91 9876543210',
       password: 'Password123!',
       roleId: roleId,
