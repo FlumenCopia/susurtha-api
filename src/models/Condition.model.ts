@@ -4,10 +4,12 @@ export interface ICondition extends Document {
   title: string;
   slug: string;
   category: string;
+  iconType?: string;
   shortDescription: string;
   fullDescription: string;
   coverImage?: string;
   reviewerName?: string;
+  reviewerTitle?: string;
   ayurvedicRootCause?: string;
   symptoms: string[];
   recommendedTreatmentIds: mongoose.Types.ObjectId[];
@@ -34,10 +36,12 @@ const ConditionSchema = new Schema<ICondition>(
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, trim: true },
     category: { type: String, default: 'General', trim: true },
+    iconType: { type: String, default: 'spine' },
     shortDescription: { type: String, required: true },
     fullDescription: { type: String, required: true },
     coverImage: { type: String, default: '' },
     reviewerName: { type: String, default: 'Dr. Krishnakumar K.' },
+    reviewerTitle: { type: String, default: 'Senior Vaidya & Chief Medical Officer' },
     ayurvedicRootCause: { type: String, default: '' },
     symptoms: [{ type: String }],
     recommendedTreatmentIds: [{ type: Schema.Types.ObjectId, ref: 'Treatment' }],
@@ -67,3 +71,4 @@ const ConditionSchema = new Schema<ICondition>(
 );
 
 export default mongoose.models.Condition || mongoose.model<ICondition>('Condition', ConditionSchema);
+

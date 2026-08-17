@@ -9,6 +9,8 @@ export interface IVideo extends Document {
   videoHost?: string;
   thumbnailUrl?: string;
   duration?: string;
+  level?: string;
+  rating?: string;
   description: string;
   doctorId?: mongoose.Types.ObjectId;
   treatmentId?: mongoose.Types.ObjectId;
@@ -34,6 +36,8 @@ const VideoSchema = new Schema<IVideo>(
     videoHost: { type: String, default: 'youtube' },
     thumbnailUrl: { type: String, default: '' },
     duration: { type: String, default: '' },
+    level: { type: String, default: 'Clinical Class' },
+    rating: { type: String, default: '4.9★' },
     description: { type: String, default: '' },
     doctorId: { type: Schema.Types.ObjectId, ref: 'Doctor' },
     treatmentId: { type: Schema.Types.ObjectId, ref: 'Treatment' },

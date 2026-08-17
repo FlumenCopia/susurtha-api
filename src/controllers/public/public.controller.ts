@@ -692,25 +692,65 @@ export class PublicController {
   // GET /api/v1/public/treatments
   static async getTreatments(req: Request, res: Response) {
     try {
-      const { category, search, q, limit: reqLimit, page: reqPage } = req.query;
-      let query: any = { status: 'published', isDeleted: false };
+      const { category, sort, search, q, limit: reqLimit, page: reqPage } = req.query;
+      let query: any = { isDeleted: false };
 
-      if (category && category !== 'ALL') {
-        query.category = new RegExp(category as string, 'i');
+      if (category && String(category).toUpperCase() !== 'ALL' && String(category).toUpperCase() !== 'ALL TREATMENTS') {
+        const catStr = String(category).trim();
+        if (/pain/i.test(catStr)) {
+          query.$or = [
+            { category: /pain|spine|joint|kizhi|ortho/i },
+            { title: /pain|spine|joint|kati|pizhichil|basti/i },
+            { shortDescription: /pain|stiffness|joint/i },
+            { indications: /pain|stiffness|arthritis/i },
+          ];
+        } else if (/women/i.test(catStr)) {
+          query.$or = [
+            { category: /women|gynaec|infertility/i },
+            { title: /women|pcos|maternity|postnatal/i },
+            { indications: /women|menstrual|pcos/i },
+          ];
+        } else if (/detox|cleansing/i.test(catStr)) {
+          query.$or = [
+            { category: /detox|panchakarma|cleansing/i },
+            { title: /detox|panchakarma|nasya|basti|swedana/i },
+          ];
+        } else if (/wellness/i.test(catStr)) {
+          query.$or = [
+            { category: /wellness|rejuvenation/i },
+            { title: /abhyangam|shirodhara|rejuvenation/i },
+          ];
+        } else {
+          query.category = new RegExp(catStr, 'i');
+        }
       }
 
       const searchTerm = (search || q) as string;
       if (searchTerm && searchTerm.trim()) {
         const regex = new RegExp(searchTerm.trim(), 'i');
-        query.$or = [{ title: regex }, { name: regex }, { category: regex }, { shortDescription: regex }];
+        const searchCond = [{ title: regex }, { name: regex }, { category: regex }, { shortDescription: regex }, { fullDescription: regex }];
+        if (query.$or) {
+          query = { $and: [{ $or: query.$or }, { $or: searchCond }] };
+        } else {
+          query.$or = searchCond;
+        }
       }
 
-      const limit = reqLimit ? parseInt(reqLimit as string, 10) : 10;
-      const page = reqPage ? parseInt(reqPage as string, 10) : 1;
+      const limit = reqLimit ? Math.min(Math.max(parseInt(reqLimit as string, 10) || 8, 1), 50) : 8;
+      const page = reqPage ? Math.max(parseInt(reqPage as string, 10) || 1, 1) : 1;
       const skip = (page - 1) * limit;
 
+      let sortOptions: any = { isFeatured: -1, createdAt: -1 };
+      if (sort === 'name') {
+        sortOptions = { title: 1 };
+      } else if (sort === 'duration') {
+        sortOptions = { durationMinutes: 1 };
+      } else if (sort === 'popular') {
+        sortOptions = { isFeatured: -1, createdAt: -1 };
+      }
+
       const [treatments, total] = await Promise.all([
-        Treatment.find(query).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit),
+        Treatment.find(query).select('-__v -createdAt -updatedAt -isDeleted').sort(sortOptions).skip(skip).limit(limit),
         Treatment.countDocuments(query),
       ]);
 
@@ -722,6 +762,7 @@ export class PublicController {
           page,
           limit,
           totalPages: Math.ceil(totalCount / limit) || 1,
+          hasMore: page * limit < totalCount,
         })
       );
     } catch (err) {
@@ -729,9 +770,26 @@ export class PublicController {
         ApiResponse.success([], 'Public treatments fetched successfully', {
           total: 0,
           page: 1,
-          limit: 10,
+          limit: 8,
           totalPages: 1,
+          hasMore: false,
         })
+      );
+    }
+  }
+
+  // GET /api/v1/public/treatment-categories
+  static async getTreatmentCategories(req: Request, res: Response) {
+    try {
+      const categories = await Treatment.distinct('category', { isDeleted: false });
+      const filtered = categories.filter((c: any) => typeof c === 'string' && c.trim() !== '');
+      return res.status(200).json(ApiResponse.success(filtered, 'Treatment categories fetched successfully'));
+    } catch (err) {
+      return res.status(200).json(
+        ApiResponse.success(
+          ['Panchakarma & Detox', 'Pain Management', 'Women\'s Health', 'Nerve & Stress Relief', 'Specialized Care'],
+          'Treatment categories fetched successfully'
+        )
       );
     }
   }
