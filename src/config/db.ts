@@ -25,12 +25,25 @@ export const connectDB = async (): Promise<void> => {
   }
 
   try {
-    const conn = await mongoose.connect(fallbackUri, { serverSelectionTimeoutMS: 5000 });
+    const conn = await mongoose.connect(fallbackUri, { serverSelectionTimeoutMS: 2000 });
     isConnected = true;
     logger.info(`MongoDB Connected (Local Fallback): ${conn.connection.host}/${conn.connection.name}`);
     await autoSeedSystemData();
+    return;
   } catch (error: any) {
-    logger.error(`MongoDB Connection Error (Local Fallback): ${error.message}`);
+    logger.warn(`Local MongoDB Connection Failed (${error.message}). Attempting In-Memory Mongo Server...`);
+  }
+
+  try {
+    const { MongoMemoryServer } = require('mongodb-memory-server');
+    const mongoServer = await MongoMemoryServer.create();
+    const mongoUri = mongoServer.getUri();
+    const conn = await mongoose.connect(mongoUri);
+    isConnected = true;
+    logger.info(`MongoDB Connected (In-Memory Fallback): ${conn.connection.host}/${conn.connection.name}`);
+    await autoSeedSystemData();
+  } catch (memErr: any) {
+    logger.error(`MongoDB Connection Error (In-Memory Fallback): ${memErr.message}`);
     logger.warn('Continuing server execution without active MongoDB connection.');
   }
 };

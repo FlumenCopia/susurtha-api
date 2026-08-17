@@ -2,7 +2,7 @@ import { Document } from 'mongoose';
 export interface IFAQ extends Document {
     question: string;
     answer: string;
-    category: 'GENERAL' | 'PANCHAKARMA' | 'ADMISSION' | 'INSURANCE' | 'TREATMENT';
+    category: string;
     sortOrder: number;
     status: 'ACTIVE' | 'INACTIVE';
     isDeleted: boolean;

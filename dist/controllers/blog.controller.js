@@ -32,10 +32,16 @@ class BlogController {
         });
     }
     static async createBlog(req, res) {
+        if (!req.body.slug && req.body.title) {
+            req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
         const blog = await Blog_model_1.Blog.create(req.body);
         return res.status(201).json(ApiResponse_1.ApiResponse.success(blog, 'Blog created successfully'));
     }
     static async updateBlog(req, res) {
+        if (!req.body.slug && req.body.title) {
+            req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
         const updated = await Blog_model_1.Blog.findOneAndUpdate({ _id: req.params.id, isDeleted: false }, req.body, { new: true, runValidators: true });
         return res.status(200).json(ApiResponse_1.ApiResponse.success(updated, 'Blog updated successfully'));
     }

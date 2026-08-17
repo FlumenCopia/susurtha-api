@@ -39,7 +39,6 @@ const DepartmentSchema = new Schema<IDepartment>(
   { timestamps: true }
 );
 
-DepartmentSchema.index({ slug: 1 });
 DepartmentSchema.index({ assignedBranchIds: 1 });
 
 export const Department = model<IDepartment>('Department', DepartmentSchema);

@@ -6,6 +6,7 @@ export interface ICondition extends Document {
     shortDescription: string;
     fullDescription: string;
     coverImage?: string;
+    reviewerName?: string;
     ayurvedicRootCause?: string;
     symptoms: string[];
     recommendedTreatmentIds: mongoose.Types.ObjectId[];

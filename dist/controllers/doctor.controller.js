@@ -4,13 +4,18 @@ exports.DoctorController = void 0;
 const Doctor_model_1 = require("../models/Doctor.model");
 const ApiResponse_1 = require("../utils/ApiResponse");
 const ApiError_1 = require("../utils/ApiError");
+const branchResolver_1 = require("../utils/branchResolver");
 class DoctorController {
     static async getAllDoctors(req, res, next) {
         try {
-            const { branchId, departmentId, isDirector, q, page: reqPage, limit: reqLimit } = req.query;
+            const { branchId, branchCode, departmentId, isDirector, q, page: reqPage, limit: reqLimit } = req.query;
             const query = { isDeleted: false };
-            if (branchId) {
-                query.assignedBranchIds = branchId;
+            const branchParam = branchId || branchCode || req.query.assignedBranchIds;
+            if (branchParam) {
+                const resolvedBranchId = await (0, branchResolver_1.resolveBranchObjectId)(branchParam);
+                if (resolvedBranchId) {
+                    query.assignedBranchIds = resolvedBranchId;
+                }
             }
             if (departmentId) {
                 query.departmentId = departmentId;
@@ -66,6 +71,13 @@ class DoctorController {
     }
     static async createDoctor(req, res, next) {
         try {
+            if (!req.body.slug && req.body.name) {
+                req.body.slug = req.body.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            }
+            if (req.body.assignedBranchIds || req.body.branchCode) {
+                const rawBranches = req.body.assignedBranchIds || req.body.branchCode;
+                req.body.assignedBranchIds = await (0, branchResolver_1.resolveBranchObjectIds)(rawBranches);
+            }
             const doctor = await Doctor_model_1.Doctor.create(req.body);
             res.status(201).json(new ApiResponse_1.ApiResponse(201, 'Doctor profile created', doctor));
         }
@@ -75,6 +87,13 @@ class DoctorController {
     }
     static async updateDoctor(req, res, next) {
         try {
+            if (!req.body.slug && req.body.name) {
+                req.body.slug = req.body.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            }
+            if (req.body.assignedBranchIds || req.body.branchCode) {
+                const rawBranches = req.body.assignedBranchIds || req.body.branchCode;
+                req.body.assignedBranchIds = await (0, branchResolver_1.resolveBranchObjectIds)(rawBranches);
+            }
             const updated = await Doctor_model_1.Doctor.findOneAndUpdate({ _id: req.params.id, isDeleted: false }, req.body, { new: true, runValidators: true });
             if (!updated)
                 throw new ApiError_1.ApiError(404, 'Doctor not found');

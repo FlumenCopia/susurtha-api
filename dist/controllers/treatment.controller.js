@@ -60,6 +60,9 @@ const getTreatmentBySlug = async (req, res) => {
 exports.getTreatmentBySlug = getTreatmentBySlug;
 const createTreatment = async (req, res) => {
     try {
+        if (!req.body.slug && req.body.title) {
+            req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
         const treatment = await Treatment_model_1.default.create(req.body);
         res.status(201).json({ success: true, data: treatment });
     }
@@ -70,6 +73,9 @@ const createTreatment = async (req, res) => {
 exports.createTreatment = createTreatment;
 const updateTreatment = async (req, res) => {
     try {
+        if (!req.body.slug && req.body.title) {
+            req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
         const treatment = await Treatment_model_1.default.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
         if (!treatment) {
             res.status(404).json({ success: false, message: 'Treatment not found' });

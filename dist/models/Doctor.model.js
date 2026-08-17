@@ -9,10 +9,14 @@ const DoctorSchema = new mongoose_1.Schema({
     qualifications: { type: String, required: true },
     registrationNumber: { type: String },
     experienceYears: { type: Number, default: 0 },
+    experienceText: { type: String },
     departmentId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Department', required: true },
     assignedBranchIds: [{ type: mongoose_1.Schema.Types.ObjectId, ref: 'Branch', required: true }],
     bio: { type: String, required: true },
     photo: { type: String },
+    photoUrl: { type: String },
+    rating: { type: Number, default: 4.9 },
+    quote: { type: String },
     consultationFee: { type: Number, default: 0 },
     availability: [
         {

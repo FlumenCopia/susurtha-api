@@ -36,18 +36,25 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importStar(require("mongoose"));
 const AffiliationSchema = new mongoose_1.Schema({
     title: { type: String, required: true, trim: true },
+    name: { type: String, default: '', trim: true },
+    type: { type: String, default: 'Government Accreditation', trim: true },
     category: {
         type: String,
-        enum: ['accreditation', 'certification', 'research_partner', 'university'],
         default: 'accreditation',
+        trim: true,
     },
-    logoUrl: { type: String, required: true },
+    logoUrl: { type: String, default: '' },
     issuingBody: { type: String, default: '' },
     validityYear: { type: String, default: '' },
     certificateUrl: { type: String, default: '' },
+    websiteUrl: { type: String, default: '' },
     description: { type: String, default: '' },
     sortOrder: { type: Number, default: 0 },
-    status: { type: String, enum: ['draft', 'published', 'archived'], default: 'published' },
+    status: {
+        type: String,
+        enum: ['published', 'draft', 'archived', 'ACTIVE', 'INACTIVE'],
+        default: 'published',
+    },
     isDeleted: { type: Boolean, default: false },
     createdBy: { type: mongoose_1.Schema.Types.ObjectId, ref: 'User' },
     updatedBy: { type: mongoose_1.Schema.Types.ObjectId, ref: 'User' },

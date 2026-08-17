@@ -1,14 +1,17 @@
 import mongoose, { Document } from 'mongoose';
 export interface IAffiliation extends Document {
     title: string;
-    category: 'accreditation' | 'certification' | 'research_partner' | 'university';
-    logoUrl: string;
-    issuingBody: string;
+    name?: string;
+    category?: string;
+    type?: string;
+    logoUrl?: string;
+    issuingBody?: string;
     validityYear?: string;
     certificateUrl?: string;
+    websiteUrl?: string;
     description?: string;
     sortOrder: number;
-    status: 'draft' | 'published' | 'archived';
+    status: 'published' | 'draft' | 'archived' | 'ACTIVE' | 'INACTIVE';
     isDeleted: boolean;
     createdBy?: mongoose.Types.ObjectId;
     updatedBy?: mongoose.Types.ObjectId;

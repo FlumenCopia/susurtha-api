@@ -9,7 +9,7 @@ export interface IAppointment extends Document {
     branchId: Schema.Types.ObjectId;
     departmentId?: Schema.Types.ObjectId;
     doctorId?: Schema.Types.ObjectId;
-    consultationType: 'OPD_INPERSON' | 'IPD_ADMISSION' | 'TELE_CONSULTATION';
+    consultationType: 'OPD_INPERSON' | 'ONLINE_VIDEO' | 'HOME_VISIT';
     preferredDate: Date;
     preferredTimeSlot: string;
     symptomsNote?: string;

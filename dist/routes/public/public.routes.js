@@ -13,6 +13,7 @@ const validate_middleware_1 = require("../../middlewares/validate.middleware");
 const schemas_1 = require("../../validators/schemas");
 const router = (0, express_1.Router)();
 // Base Route: /api/v1/public
+router.get('/search', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.search));
 router.get('/home', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getHome));
 router.get('/settings', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getSettings));
 router.get('/branches', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getBranches));
@@ -21,6 +22,8 @@ router.get('/doctors/:slug', (0, asyncHandler_1.asyncHandler)(public_controller_
 router.get('/departments', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getDepartments));
 router.get('/packages', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getPackages));
 router.get('/packages/:slug', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getPackageBySlug));
+router.get('/care-packages', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getPackages));
+router.get('/care-packages/:slug', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getPackageBySlug));
 router.get('/blogs', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getBlogs));
 router.get('/blogs/:slug', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getBlogBySlug));
 router.get('/facilities', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getFacilities));

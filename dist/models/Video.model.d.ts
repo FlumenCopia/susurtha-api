@@ -2,9 +2,10 @@ import mongoose, { Document } from 'mongoose';
 export interface IVideo extends Document {
     title: string;
     slug: string;
-    category: 'patient_story' | 'doctor_talk' | 'facility_tour' | 'treatment_demo';
-    youtubeUrl: string;
-    videoHost: 'youtube' | 'vimeo' | 'cloudinary';
+    category: string;
+    youtubeUrl?: string;
+    videoUrl?: string;
+    videoHost?: string;
     thumbnailUrl?: string;
     duration?: string;
     description: string;
@@ -12,7 +13,7 @@ export interface IVideo extends Document {
     treatmentId?: mongoose.Types.ObjectId;
     isFeatured: boolean;
     sortOrder: number;
-    status: 'draft' | 'published' | 'archived';
+    status: 'published' | 'draft' | 'archived' | 'ACTIVE' | 'INACTIVE';
     isDeleted: boolean;
     createdBy?: mongoose.Types.ObjectId;
     updatedBy?: mongoose.Types.ObjectId;

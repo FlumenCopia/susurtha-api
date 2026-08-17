@@ -32,9 +32,17 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/susrut
 
 async function seedProductionDatabase() {
   try {
-    console.log('Connecting to MongoDB for Authentic Production Seeding...');
-    await mongoose.connect(MONGODB_URI);
-    console.log('Connected to MongoDB successfully.');
+    try {
+      await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 2000 });
+      console.log('Connected to MongoDB successfully.');
+    } catch (err: any) {
+      console.warn(`Direct MongoDB Connection Failed (${err.message}). Starting In-Memory Mongo Server for Seeding...`);
+      const { MongoMemoryServer } = require('mongodb-memory-server');
+      const mongoServer = await MongoMemoryServer.create();
+      const mongoUri = mongoServer.getUri();
+      await mongoose.connect(mongoUri);
+      console.log('Connected to In-Memory MongoDB successfully.');
+    }
 
     console.log('Purging all existing database collections...');
     await Promise.all([

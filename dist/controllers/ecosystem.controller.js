@@ -23,6 +23,9 @@ const getEcosystemPillars = async (req, res) => {
 exports.getEcosystemPillars = getEcosystemPillars;
 const createEcosystemPillar = async (req, res) => {
     try {
+        if (!req.body.slug && req.body.title) {
+            req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
         const pillar = await Ecosystem_model_1.default.create(req.body);
         res.status(201).json({ success: true, data: pillar });
     }
@@ -33,6 +36,9 @@ const createEcosystemPillar = async (req, res) => {
 exports.createEcosystemPillar = createEcosystemPillar;
 const updateEcosystemPillar = async (req, res) => {
     try {
+        if (!req.body.slug && req.body.title) {
+            req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
         const pillar = await Ecosystem_model_1.default.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
         if (!pillar) {
             res.status(404).json({ success: false, message: 'Ecosystem pillar not found' });

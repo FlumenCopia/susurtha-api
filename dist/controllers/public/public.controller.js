@@ -124,9 +124,9 @@ class PublicController {
         try {
             const [branches, doctors, departments, packages, testimonials, faqs, conditions, treatments, settingsList] = await Promise.all([
                 Branch_model_1.Branch.find({ status: 'ACTIVE', isDeleted: false }).select('name code type tagline address contact opdTimings bedCapacity features isMainBranch coverImage').limit(10),
-                Doctor_model_1.Doctor.find({ status: 'ACTIVE', isDeleted: false }).populate('departmentId', 'title slug').select('name slug designation qualifications experienceYears photo photoUrl bio specialties languagesSpoken availability isDirector isFeatured').limit(15),
+                Doctor_model_1.Doctor.find({ status: 'ACTIVE', isDeleted: false }).populate('departmentId', 'title slug').populate('assignedBranchIds', 'name code type').select('name slug designation qualifications registrationNumber experienceYears experienceText photo photoUrl bio rating quote consultationFee specialties languagesSpoken availability sortOrder isDirector isFeatured assignedBranchIds departmentId').limit(15),
                 Department_model_1.Department.find({ status: 'ACTIVE', isDeleted: false }).select('title slug code tagline overview icon image photo isFeatured').limit(12),
-                CarePackage_model_1.CarePackage.find({ status: 'ACTIVE', isDeleted: false }).select('title slug subtitle durationDays overview inclusions targetAilments price isFeatured bannerImage').limit(10),
+                CarePackage_model_1.CarePackage.find({ status: 'ACTIVE', isDeleted: false }).select('title slug subtitle durationDays overview inclusions targetAilments price isFeatured coverImage image galleryImages assignedBranchIds').limit(10),
                 Testimonial_model_1.Testimonial.find({ status: 'ACTIVE', isFeatured: true, isDeleted: false }).select('patientName patientLocation treatmentReceived rating reviewText patientPhoto videoUrl').limit(10),
                 FAQ_model_1.FAQ.find({ status: 'ACTIVE', isDeleted: false }).select('question answer category').limit(10),
                 Condition_model_1.default.find({ status: 'published', isDeleted: false }).select('title slug category shortDescription coverImage isFeatured').limit(12),
@@ -233,7 +233,7 @@ class PublicController {
                     query.assignedBranchIds = branch._id;
                 }
             }
-            if (category && category !== 'ALL') {
+            if (category && String(category).toUpperCase() !== 'ALL') {
                 const dept = await Department_model_1.Department.findOne({
                     $or: [{ slug: category }, { title: new RegExp(category, 'i') }],
                 });
@@ -249,15 +249,15 @@ class PublicController {
                 const regex = new RegExp(searchTerm.trim(), 'i');
                 query.$or = [{ name: regex }, { designation: regex }, { specialties: regex }, { qualifications: regex }];
             }
-            const isAll = req.query.all === 'true' || reqLimit === '0' || reqLimit === 'all';
-            const limit = isAll ? 1000 : reqLimit ? parseInt(reqLimit, 10) : 50;
+            const parsedLimit = reqLimit ? parseInt(reqLimit, 10) : 12;
+            const limit = Math.min(Math.max(isNaN(parsedLimit) ? 12 : parsedLimit, 1), 50);
             const page = reqPage ? parseInt(reqPage, 10) : 1;
             const skip = (page - 1) * limit;
             const [doctors, total] = await Promise.all([
                 Doctor_model_1.Doctor.find(query)
                     .populate('departmentId', 'title slug')
                     .populate('assignedBranchIds', 'name code type')
-                    .select('name slug designation qualifications experienceYears photo photoUrl bio specialties languagesSpoken availability consultationFee isDirector isFeatured assignedBranchIds departmentId')
+                    .select('name slug designation qualifications registrationNumber experienceYears experienceText photo photoUrl bio rating quote consultationFee specialties languagesSpoken availability sortOrder isDirector isFeatured assignedBranchIds departmentId')
                     .sort({ sortOrder: 1, createdAt: -1 })
                     .skip(skip)
                     .limit(limit),
@@ -311,11 +311,17 @@ class PublicController {
     // GET /api/v1/public/departments
     static async getDepartments(req, res) {
         try {
-            const { limit: reqLimit, page: reqPage } = req.query;
+            const { search, q, limit: reqLimit, page: reqPage } = req.query;
+            const searchTerm = (search || q || '').trim();
+            let query = { status: 'ACTIVE', isDeleted: false };
+            if (searchTerm) {
+                const regex = new RegExp(searchTerm, 'i');
+                query.$or = [{ title: regex }, { name: regex }, { tagline: regex }, { overview: regex }, { description: regex }];
+            }
             const limit = reqLimit ? parseInt(reqLimit, 10) : 50;
             const page = reqPage ? parseInt(reqPage, 10) : 1;
             const skip = (page - 1) * limit;
-            const departments = await Department_model_1.Department.find({ status: 'ACTIVE', isDeleted: false }).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit);
+            const departments = await Department_model_1.Department.find(query).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit);
             return res.status(200).json(ApiResponse_1.ApiResponse.success(departments, 'Public departments fetched successfully'));
         }
         catch (err) {
@@ -323,17 +329,46 @@ class PublicController {
         }
     }
     // GET /api/v1/public/packages
+    // GET /api/v1/public/packages
     static async getPackages(req, res) {
         try {
-            const { limit: reqLimit, page: reqPage } = req.query;
+            const { category, days, durationDays, search, q, limit: reqLimit, page: reqPage } = req.query;
+            let query = { status: 'ACTIVE', isDeleted: false };
+            const targetDays = days || durationDays || category;
+            if (targetDays && targetDays !== 'ALL') {
+                const numDays = parseInt(targetDays.replace(/\D/g, ''), 10);
+                if (!isNaN(numDays)) {
+                    query.durationDays = numDays;
+                }
+            }
+            const searchTerm = (search || q);
+            if (searchTerm && searchTerm.trim()) {
+                const regex = new RegExp(searchTerm.trim(), 'i');
+                query.$or = [{ title: regex }, { subtitle: regex }, { overview: regex }];
+            }
             const limit = reqLimit ? parseInt(reqLimit, 10) : 50;
             const page = reqPage ? parseInt(reqPage, 10) : 1;
             const skip = (page - 1) * limit;
-            const packages = await CarePackage_model_1.CarePackage.find({ status: 'ACTIVE', isDeleted: false }).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit);
-            return res.status(200).json(ApiResponse_1.ApiResponse.success(packages, 'Public packages fetched successfully'));
+            const [packages, total] = await Promise.all([
+                CarePackage_model_1.CarePackage.find(query).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit),
+                CarePackage_model_1.CarePackage.countDocuments(query),
+            ]);
+            const data = packages;
+            const totalCount = total || data.length;
+            return res.status(200).json(ApiResponse_1.ApiResponse.success(data, 'Public packages fetched successfully', {
+                total: totalCount,
+                page,
+                limit,
+                totalPages: Math.ceil(totalCount / limit) || 1,
+            }));
         }
         catch (err) {
-            return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'Packages fetched successfully'));
+            return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'Packages fetched successfully', {
+                total: 0,
+                page: 1,
+                limit: 10,
+                totalPages: 1,
+            }));
         }
     }
     // GET /api/v1/public/packages/:slug
@@ -388,11 +423,23 @@ class PublicController {
     static async getTestimonials(req, res) {
         try {
             const { limit: reqLimit, page: reqPage } = req.query;
-            const limit = reqLimit ? parseInt(reqLimit, 10) : 50;
+            const limit = reqLimit ? parseInt(reqLimit, 10) : 9;
             const page = reqPage ? parseInt(reqPage, 10) : 1;
             const skip = (page - 1) * limit;
-            const testimonials = await Testimonial_model_1.Testimonial.find({ status: 'ACTIVE', isDeleted: false }).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit);
-            return res.status(200).json(ApiResponse_1.ApiResponse.success(testimonials, 'Public testimonials fetched successfully'));
+            const [testimonials, total] = await Promise.all([
+                Testimonial_model_1.Testimonial.find({ status: 'ACTIVE', isDeleted: false })
+                    .select('-__v -createdAt -updatedAt -isDeleted')
+                    .sort({ createdAt: -1 })
+                    .skip(skip)
+                    .limit(limit),
+                Testimonial_model_1.Testimonial.countDocuments({ status: 'ACTIVE', isDeleted: false }),
+            ]);
+            return res.status(200).json(ApiResponse_1.ApiResponse.success(testimonials, 'Public testimonials fetched successfully', {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit) || 1,
+            }));
         }
         catch (err) {
             return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'Testimonials fetched successfully'));
@@ -401,12 +448,34 @@ class PublicController {
     // GET /api/v1/public/faqs
     static async getFaqs(req, res) {
         try {
-            const { limit: reqLimit, page: reqPage } = req.query;
+            const { limit: reqLimit, page: reqPage, category, q } = req.query;
             const limit = reqLimit ? parseInt(reqLimit, 10) : 50;
             const page = reqPage ? parseInt(reqPage, 10) : 1;
             const skip = (page - 1) * limit;
-            const faqs = await FAQ_model_1.FAQ.find({ status: 'ACTIVE', isDeleted: false }).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit);
-            return res.status(200).json(ApiResponse_1.ApiResponse.success(faqs, 'Public FAQs fetched successfully'));
+            const query = { status: 'ACTIVE', isDeleted: false };
+            if (category && category !== 'ALL') {
+                query.category = { $regex: new RegExp(`^${category}$`, 'i') };
+            }
+            if (q) {
+                query.$or = [
+                    { question: { $regex: q, $options: 'i' } },
+                    { answer: { $regex: q, $options: 'i' } },
+                ];
+            }
+            const [faqs, total] = await Promise.all([
+                FAQ_model_1.FAQ.find(query)
+                    .select('-__v -createdAt -updatedAt -isDeleted')
+                    .sort({ sortOrder: 1, createdAt: -1 })
+                    .skip(skip)
+                    .limit(limit),
+                FAQ_model_1.FAQ.countDocuments(query),
+            ]);
+            return res.status(200).json(ApiResponse_1.ApiResponse.success(faqs, 'Public FAQs fetched successfully', {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit) || 1,
+            }));
         }
         catch (err) {
             return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'FAQs fetched successfully'));
@@ -414,12 +483,22 @@ class PublicController {
     }
     // POST /api/v1/public/appointment
     static async bookAppointment(req, res) {
-        const { name, phone, email, date, doctorId, branchId, symptoms, timeSlot, preferredTimeSlot } = req.body;
+        const { name, phone, email, date, doctorId, branchId, symptoms, timeSlot, preferredTimeSlot, consultationMode, patientAge, patientGender } = req.body;
         if (!name || !phone) {
             throw ApiError_1.ApiError.badRequest('Name and Phone are required for booking');
         }
+        // Map frontend consultationMode to backend consultationType enum
+        const consultationModeMap = {
+            ONLINE: 'ONLINE_VIDEO',
+            IN_PERSON: 'OPD_INPERSON',
+            ONLINE_VIDEO: 'ONLINE_VIDEO',
+            OPD_INPERSON: 'OPD_INPERSON',
+            HOME_VISIT: 'HOME_VISIT',
+        };
+        const consultationType = consultationModeMap[(consultationMode || 'IN_PERSON').toUpperCase()] || 'OPD_INPERSON';
         let finalBranchId = branchId;
-        if (!finalBranchId && doctorId) {
+        // For online consultations, branch is optional — skip branch requirement
+        if (!finalBranchId && consultationType !== 'ONLINE_VIDEO' && doctorId) {
             try {
                 const doc = await Doctor_model_1.Doctor.findById(doctorId);
                 if (doc && doc.assignedBranchIds && doc.assignedBranchIds.length > 0) {
@@ -444,28 +523,40 @@ class PublicController {
             patientName: name,
             patientPhone: phone,
             patientEmail: email || '',
+            patientAge: patientAge ? parseInt(String(patientAge), 10) : undefined,
+            patientGender: patientGender ? patientGender.toUpperCase() : undefined,
             preferredDate: date ? new Date(date) : new Date(),
             preferredTimeSlot: slot,
             doctorId: doctorId || undefined,
             branchId: finalBranchId || undefined,
             symptomsNote: symptoms || '',
+            consultationType,
             status: 'PENDING',
         });
         return res.status(201).json(ApiResponse_1.ApiResponse.success(appointment, 'Appointment booked successfully'));
     }
     // POST /api/v1/public/contact
     static async submitLead(req, res) {
-        const { name, phone, email, subject, message, branchId } = req.body;
+        const { name, phone, email, subject, message, branchId, leadType, packageId, treatmentId, doctorId, rating, preferredDate, preferredTimeSlot, symptomsNote } = req.body;
         if (!name || !phone) {
             throw ApiError_1.ApiError.badRequest('Name and Phone are required');
         }
+        const computedLeadType = leadType || (packageId ? 'PACKAGE_BOOKING' : treatmentId ? 'SINGLE_TREATMENT' : rating ? 'FEEDBACK_RATING' : 'GENERAL_INQUIRY');
         const lead = await Lead_model_1.Lead.create({
             name,
             phone,
             email,
-            subject: subject || 'General Enquiry',
-            message: message || '',
-            branchId,
+            subject: subject || (computedLeadType === 'PACKAGE_BOOKING' ? 'Package Booking Request' : computedLeadType === 'SINGLE_TREATMENT' ? 'Treatment Reservation Request' : 'General Inquiry'),
+            message: message || symptomsNote || '',
+            leadType: computedLeadType,
+            packageId: packageId || undefined,
+            treatmentId: treatmentId || undefined,
+            doctorId: doctorId || undefined,
+            rating: rating || undefined,
+            preferredDate: preferredDate || undefined,
+            preferredTimeSlot: preferredTimeSlot || undefined,
+            symptomsNote: symptomsNote || undefined,
+            branchId: branchId || undefined,
             status: 'NEW',
         });
         return res.status(201).json(ApiResponse_1.ApiResponse.success({ id: lead._id, message: 'Thank you for reaching out. We will get back to you shortly.' }, 'Lead submitted successfully'));
@@ -479,12 +570,23 @@ class PublicController {
         const testimonial = await Testimonial_model_1.Testimonial.create({
             patientName: name,
             patientLocation: 'Website Feedback',
-            rating: rating ? parseInt(rating, 10) : 5,
             reviewText: message,
+            rating: rating ? parseInt(rating, 10) || 5 : 5,
             status: 'ACTIVE',
             isFeatured: false,
         });
-        return res.status(201).json(ApiResponse_1.ApiResponse.success(testimonial, 'Thank you for your valuable feedback!'));
+        // Also record as a Feedback Rating Lead in admin CMS
+        await Lead_model_1.Lead.create({
+            name,
+            phone: phone || 'N/A',
+            subject: `Feedback Rating (${rating || 5} Stars)`,
+            message,
+            leadType: 'FEEDBACK_RATING',
+            rating: rating ? parseInt(rating, 10) || 5 : 5,
+            source: 'FEEDBACK_FORM',
+            status: 'NEW',
+        });
+        return res.status(201).json(ApiResponse_1.ApiResponse.success(testimonial, 'Thank you for your valuable rating and feedback!'));
     }
     // GET /api/v1/public/conditions
     static async getConditions(req, res) {
@@ -629,6 +731,89 @@ class PublicController {
         }
         catch (err) {
             return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'Affiliations fetched successfully'));
+        }
+    }
+    // GET /api/v1/public/search?q=search_term
+    static async search(req, res) {
+        try {
+            const q = (req.query.q || req.query.search || '').trim();
+            if (!q) {
+                return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'No search term provided'));
+            }
+            const regex = new RegExp(q, 'i');
+            const limit = 5;
+            const [treatments, doctors, packages, conditions, departments] = await Promise.all([
+                Treatment_model_1.default.find({ isDeleted: false, $or: [{ name: regex }, { title: regex }, { category: regex }, { shortDescription: regex }] })
+                    .select('name title slug category shortDescription coverImage image')
+                    .limit(limit),
+                Doctor_model_1.Doctor.find({ status: 'ACTIVE', isDeleted: false, $or: [{ name: regex }, { designation: regex }, { specialties: regex }] })
+                    .select('name slug designation specialties photo photoUrl')
+                    .limit(limit),
+                CarePackage_model_1.CarePackage.find({ status: 'ACTIVE', isDeleted: false, $or: [{ title: regex }, { subtitle: regex }, { overview: regex }] })
+                    .select('title slug subtitle bannerImage price durationDays')
+                    .limit(limit),
+                Condition_model_1.default.find({ isDeleted: false, $or: [{ title: regex }, { category: regex }, { shortDescription: regex }] })
+                    .select('title slug category shortDescription coverImage')
+                    .limit(limit),
+                Department_model_1.Department.find({ status: 'ACTIVE', isDeleted: false, $or: [{ title: regex }, { name: regex }, { tagline: regex }, { overview: regex }] })
+                    .select('title name slug tagline icon coverImage image')
+                    .limit(limit),
+            ]);
+            const results = [];
+            treatments.forEach((item) => {
+                results.push({
+                    id: item._id,
+                    title: item.title || item.name,
+                    type: 'TREATMENT',
+                    subtitle: item.shortDescription || item.category,
+                    url: `/treatments/${item.slug || item._id}`,
+                    image: item.image || item.coverImage,
+                });
+            });
+            doctors.forEach((item) => {
+                results.push({
+                    id: item._id,
+                    title: item.name,
+                    type: 'DOCTOR',
+                    subtitle: item.designation || (Array.isArray(item.specialties) ? item.specialties.join(', ') : item.specialties),
+                    url: `/doctors/${item.slug || item._id}`,
+                    image: item.photoUrl || item.photo,
+                });
+            });
+            packages.forEach((item) => {
+                results.push({
+                    id: item._id,
+                    title: item.title,
+                    type: 'RETREAT',
+                    subtitle: item.subtitle || (item.durationDays ? `${item.durationDays} Days Package` : ''),
+                    url: `/packages/${item.slug || item._id}`,
+                    image: item.bannerImage,
+                });
+            });
+            conditions.forEach((item) => {
+                results.push({
+                    id: item._id,
+                    title: item.title,
+                    type: 'CONDITION',
+                    subtitle: item.shortDescription || item.category,
+                    url: `/conditions/${item.slug || item._id}`,
+                    image: item.coverImage,
+                });
+            });
+            departments.forEach((item) => {
+                results.push({
+                    id: item._id,
+                    title: item.title || item.name,
+                    type: 'DEPARTMENT',
+                    subtitle: item.tagline || item.overview,
+                    url: `/departments/${item.slug || item._id}`,
+                    image: item.icon || item.coverImage || item.image,
+                });
+            });
+            return res.status(200).json(ApiResponse_1.ApiResponse.success(results, 'Global search completed'));
+        }
+        catch (err) {
+            return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'Search failed'));
         }
     }
 }

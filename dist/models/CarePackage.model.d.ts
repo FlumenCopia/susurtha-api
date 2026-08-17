@@ -6,10 +6,13 @@ export interface ICarePackage extends Document {
     durationDays: number;
     assignedBranchIds: Schema.Types.ObjectId[];
     overview: string;
+    icon?: string;
+    meta?: string;
     inclusions: string[];
     exclusions: string[];
     targetAilments: string[];
     image?: string;
+    galleryImages?: string[];
     price?: number;
     isFeatured: boolean;
     sortOrder: number;

@@ -6,11 +6,14 @@ export interface IDoctor extends Document {
     qualifications: string;
     registrationNumber?: string;
     experienceYears: number;
+    experienceText?: string;
     departmentId: Schema.Types.ObjectId;
     assignedBranchIds: Schema.Types.ObjectId[];
     bio: string;
     photo?: string;
     photoUrl?: string;
+    rating?: number;
+    quote?: string;
     consultationFee: number;
     availability: {
         branchId: Schema.Types.ObjectId;

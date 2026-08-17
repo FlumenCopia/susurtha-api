@@ -6,8 +6,9 @@ const RoleSchema = new mongoose_1.Schema({
     name: { type: String, required: true, unique: true, uppercase: true, trim: true },
     displayName: { type: String, required: true },
     description: { type: String },
-    permissions: [{ type: String, required: true }],
+    permissions: [{ type: String }],
     isSystem: { type: Boolean, default: false },
+    isDeleted: { type: Boolean, default: false },
     status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
 }, { timestamps: true });
 exports.Role = (0, mongoose_1.model)('Role', RoleSchema);

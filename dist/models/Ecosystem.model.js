@@ -39,8 +39,8 @@ const EcosystemSchema = new mongoose_1.Schema({
     slug: { type: String, required: true, unique: true, trim: true },
     pillarType: {
         type: String,
-        enum: ['herbal_garden', 'pharmacy_unit', 'research_center', 'academy'],
-        required: true,
+        default: 'General Pillar',
+        trim: true,
     },
     tagline: { type: String, default: '' },
     description: { type: String, required: true },

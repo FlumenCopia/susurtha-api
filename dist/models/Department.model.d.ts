@@ -9,6 +9,8 @@ export interface IDepartment extends Document {
     assignedBranchIds: Schema.Types.ObjectId[];
     icon?: string;
     coverImage?: string;
+    image?: string;
+    branchCode?: string;
     sortOrder: number;
     isFeatured: boolean;
     status: 'ACTIVE' | 'INACTIVE';

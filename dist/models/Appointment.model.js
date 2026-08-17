@@ -14,7 +14,7 @@ const AppointmentSchema = new mongoose_1.Schema({
     doctorId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Doctor' },
     consultationType: {
         type: String,
-        enum: ['OPD_INPERSON', 'IPD_ADMISSION', 'TELE_CONSULTATION'],
+        enum: ['OPD_INPERSON', 'ONLINE_VIDEO', 'HOME_VISIT'],
         default: 'OPD_INPERSON',
     },
     preferredDate: { type: Date, default: Date.now },

@@ -41,6 +41,7 @@ const ConditionSchema = new mongoose_1.Schema({
     shortDescription: { type: String, required: true },
     fullDescription: { type: String, required: true },
     coverImage: { type: String, default: '' },
+    reviewerName: { type: String, default: 'Dr. Krishnakumar K.' },
     ayurvedicRootCause: { type: String, default: '' },
     symptoms: [{ type: String }],
     recommendedTreatmentIds: [{ type: mongoose_1.Schema.Types.ObjectId, ref: 'Treatment' }],

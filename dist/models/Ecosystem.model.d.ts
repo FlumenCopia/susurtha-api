@@ -2,7 +2,7 @@ import mongoose, { Document } from 'mongoose';
 export interface IEcosystem extends Document {
     title: string;
     slug: string;
-    pillarType: 'herbal_garden' | 'pharmacy_unit' | 'research_center' | 'academy';
+    pillarType: string;
     tagline: string;
     description: string;
     coverImage?: string;

@@ -8,13 +8,15 @@ const Testimonial_model_1 = require("../models/Testimonial.model");
 const FAQ_model_1 = require("../models/FAQ.model");
 const Lead_model_1 = require("../models/Lead.model");
 const ApiResponse_1 = require("../utils/ApiResponse");
+const branchResolver_1 = require("../utils/branchResolver");
 class ContentController {
     static async getPackages(req, res, next) {
         try {
-            const { branchId } = req.query;
+            const { branchId, branchCode } = req.query;
             const query = { isDeleted: false, status: 'ACTIVE' };
-            if (branchId)
-                query.assignedBranchIds = branchId;
+            const resolved = await (0, branchResolver_1.resolveBranchObjectId)(branchId || branchCode);
+            if (resolved)
+                query.assignedBranchIds = resolved;
             const packages = await CarePackage_model_1.CarePackage.find(query).sort({ sortOrder: 1 });
             res.status(200).json(new ApiResponse_1.ApiResponse(200, 'Care packages fetched', packages));
         }

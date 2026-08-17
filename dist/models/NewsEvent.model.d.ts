@@ -2,16 +2,18 @@ import mongoose, { Document } from 'mongoose';
 export interface INewsEvent extends Document {
     title: string;
     slug: string;
-    type: 'press_release' | 'newspaper_clipping' | 'tv_feature' | 'event' | 'award';
+    type: string;
     publisherName: string;
     publishedDate: Date;
     summary: string;
     content: string;
     coverImage?: string;
     externalLink?: string;
+    articleUrl?: string;
     attachmentUrl?: string;
+    publicationType?: string;
     isFeatured: boolean;
-    status: 'draft' | 'published' | 'archived';
+    status: 'draft' | 'published' | 'archived' | 'ACTIVE' | 'INACTIVE';
     isDeleted: boolean;
     seo?: {
         metaTitle?: string;

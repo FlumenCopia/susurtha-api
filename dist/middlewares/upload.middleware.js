@@ -24,6 +24,12 @@ const storage = isVercel
     ? multer_1.default.memoryStorage()
     : multer_1.default.diskStorage({
         destination: (_req, _file, cb) => {
+            if (!isVercel && !fs_1.default.existsSync(uploadDir)) {
+                try {
+                    fs_1.default.mkdirSync(uploadDir, { recursive: true });
+                }
+                catch (e) { }
+            }
             cb(null, uploadDir);
         },
         filename: (_req, file, cb) => {

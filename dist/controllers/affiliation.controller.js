@@ -23,7 +23,16 @@ const getAffiliations = async (req, res) => {
 exports.getAffiliations = getAffiliations;
 const createAffiliation = async (req, res) => {
     try {
-        const affiliation = await Affiliation_model_1.default.create(req.body);
+        const title = req.body.title || req.body.name || 'Accreditation Item';
+        const name = req.body.name || title;
+        const status = req.body.status === 'ACTIVE' ? 'published' : req.body.status || 'published';
+        const payload = {
+            ...req.body,
+            title,
+            name,
+            status,
+        };
+        const affiliation = await Affiliation_model_1.default.create(payload);
         res.status(201).json({ success: true, data: affiliation });
     }
     catch (error) {
@@ -33,6 +42,15 @@ const createAffiliation = async (req, res) => {
 exports.createAffiliation = createAffiliation;
 const updateAffiliation = async (req, res) => {
     try {
+        if (req.body.name && !req.body.title) {
+            req.body.title = req.body.name;
+        }
+        if (req.body.title && !req.body.name) {
+            req.body.name = req.body.title;
+        }
+        if (req.body.status === 'ACTIVE') {
+            req.body.status = 'published';
+        }
         const affiliation = await Affiliation_model_1.default.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
         if (!affiliation) {
             res.status(404).json({ success: false, message: 'Affiliation not found' });

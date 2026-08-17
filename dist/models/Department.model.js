@@ -12,11 +12,12 @@ const DepartmentSchema = new mongoose_1.Schema({
     assignedBranchIds: [{ type: mongoose_1.Schema.Types.ObjectId, ref: 'Branch' }],
     icon: { type: String },
     coverImage: { type: String },
+    image: { type: String },
+    branchCode: { type: String, uppercase: true, trim: true },
     sortOrder: { type: Number, default: 0 },
     isFeatured: { type: Boolean, default: false },
     status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
     isDeleted: { type: Boolean, default: false },
 }, { timestamps: true });
-DepartmentSchema.index({ slug: 1 });
 DepartmentSchema.index({ assignedBranchIds: 1 });
 exports.Department = (0, mongoose_1.model)('Department', DepartmentSchema);

@@ -5,8 +5,16 @@ export interface ILead extends Document {
     email?: string;
     subject?: string;
     message?: string;
+    leadType: 'PACKAGE_BOOKING' | 'SINGLE_TREATMENT' | 'GENERAL_INQUIRY' | 'FEEDBACK_RATING';
+    packageId?: Schema.Types.ObjectId;
+    treatmentId?: Schema.Types.ObjectId;
+    doctorId?: Schema.Types.ObjectId;
     branchId?: Schema.Types.ObjectId;
-    source: 'WEBSITE_CONTACT' | 'HERO_CALLBACK' | 'FOOTER_NEWSLETTER' | 'WHATSAPP';
+    rating?: number;
+    preferredDate?: Date;
+    preferredTimeSlot?: string;
+    symptomsNote?: string;
+    source: 'WEBSITE_CONTACT' | 'HERO_CALLBACK' | 'FOOTER_NEWSLETTER' | 'WHATSAPP' | 'BOOKING_WIZARD' | 'FEEDBACK_FORM';
     status: 'NEW' | 'CONTACTED' | 'SCHEDULED' | 'CLOSED';
     notes?: string;
     isDeleted: boolean;

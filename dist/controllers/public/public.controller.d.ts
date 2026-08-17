@@ -24,4 +24,5 @@ export declare class PublicController {
     static getEcosystemPillarBySlug(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getVideos(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getAffiliations(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
+    static search(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
 }

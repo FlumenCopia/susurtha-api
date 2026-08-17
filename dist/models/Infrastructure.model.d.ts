@@ -1,12 +1,13 @@
 import { Schema, Document } from 'mongoose';
 export interface IInfrastructure extends Document {
     title: string;
-    category: 'ROOMS' | 'PANCHAKARMA_SUITES' | 'OPERATING_THEATRE' | 'PHYSIOTHERAPY' | 'YOGA_HALL' | 'AYUR_VILLAGE' | 'OTHER';
+    category: 'ROOMS' | 'PANCHAKARMA_SUITES' | 'OPERATING_THEATRE' | 'PHYSIOTHERAPY' | 'YOGA_HALL' | 'AYUR_VILLAGE' | 'RESEARCH_FACILITY' | 'OTHER';
     branchId: Schema.Types.ObjectId;
     description: string;
     specifications: string[];
     capacity?: number;
     coverImage?: string;
+    image?: string;
     galleryImages: string[];
     sortOrder: number;
     status: 'ACTIVE' | 'INACTIVE';

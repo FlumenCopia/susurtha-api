@@ -63,6 +63,20 @@ class AppointmentController {
             next(error);
         }
     }
+    static async getAppointmentById(req, res, next) {
+        try {
+            const appointment = await Appointment_model_1.Appointment.findOne({ _id: req.params.id, isDeleted: false })
+                .populate('branchId', 'name code address type')
+                .populate('departmentId', 'title slug')
+                .populate('doctorId', 'name designation photo specialties');
+            if (!appointment)
+                throw new ApiError_1.ApiError(404, 'Appointment not found');
+            res.status(200).json(new ApiResponse_1.ApiResponse(200, 'Appointment details fetched successfully', appointment));
+        }
+        catch (error) {
+            next(error);
+        }
+    }
     static async createAppointment(req, res, next) {
         try {
             const apptNum = `SUS-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 100)}`;
@@ -78,11 +92,24 @@ class AppointmentController {
     }
     static async updateAppointmentStatus(req, res, next) {
         try {
-            const { status, adminNotes } = req.body;
-            const updated = await Appointment_model_1.Appointment.findOneAndUpdate({ _id: req.params.id, isDeleted: false }, { status, adminNotes }, { new: true });
+            const updated = await Appointment_model_1.Appointment.findOneAndUpdate({ _id: req.params.id, isDeleted: false }, req.body, { new: true, runValidators: true });
             if (!updated)
                 throw new ApiError_1.ApiError(404, 'Appointment not found');
             res.status(200).json(new ApiResponse_1.ApiResponse(200, 'Appointment status updated', updated));
+        }
+        catch (error) {
+            next(error);
+        }
+    }
+    static async updateAppointment(req, res, next) {
+        return AppointmentController.updateAppointmentStatus(req, res, next);
+    }
+    static async deleteAppointment(req, res, next) {
+        try {
+            const deleted = await Appointment_model_1.Appointment.findOneAndUpdate({ _id: req.params.id }, { isDeleted: true }, { new: true });
+            if (!deleted)
+                throw new ApiError_1.ApiError(404, 'Appointment not found');
+            res.status(200).json(new ApiResponse_1.ApiResponse(200, 'Appointment deleted successfully', null));
         }
         catch (error) {
             next(error);

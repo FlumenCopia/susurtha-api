@@ -60,6 +60,9 @@ const getConditionBySlug = async (req, res) => {
 exports.getConditionBySlug = getConditionBySlug;
 const createCondition = async (req, res) => {
     try {
+        if (!req.body.slug && req.body.title) {
+            req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
         const condition = await Condition_model_1.default.create(req.body);
         res.status(201).json({ success: true, data: condition });
     }
@@ -70,6 +73,9 @@ const createCondition = async (req, res) => {
 exports.createCondition = createCondition;
 const updateCondition = async (req, res) => {
     try {
+        if (!req.body.slug && req.body.title) {
+            req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
         const condition = await Condition_model_1.default.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
         if (!condition) {
             res.status(404).json({ success: false, message: 'Condition not found' });

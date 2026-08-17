@@ -5,6 +5,7 @@ export interface IRole extends Document {
     description?: string;
     permissions: string[];
     isSystem: boolean;
+    isDeleted: boolean;
     status: 'ACTIVE' | 'INACTIVE';
 }
 export declare const Role: import("mongoose").Model<IRole, {}, {}, {}, Document<unknown, {}, IRole, {}, {}> & IRole & Required<{
