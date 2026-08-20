@@ -19,6 +19,7 @@ export declare class PublicController {
     static getConditions(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getConditionBySlug(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getTreatments(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
+    static getTreatmentCategories(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getTreatmentBySlug(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getEcosystemPillars(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getEcosystemPillarBySlug(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;

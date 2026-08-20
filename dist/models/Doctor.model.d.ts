@@ -13,6 +13,12 @@ export interface IDoctor extends Document {
     photo?: string;
     photoUrl?: string;
     rating?: number;
+    reviewCount?: number;
+    consultationType?: string;
+    consultationModes?: string[];
+    patientsCount?: string;
+    credentials?: string[];
+    branchNames?: string[];
     quote?: string;
     consultationFee: number;
     availability: {
@@ -24,6 +30,8 @@ export interface IDoctor extends Document {
     languagesSpoken: string[];
     sortOrder: number;
     isDirector: boolean;
+    isFounder?: boolean;
+    isPopular?: boolean;
     isFeatured: boolean;
     status: 'ACTIVE' | 'ON_LEAVE' | 'INACTIVE';
     isDeleted: boolean;

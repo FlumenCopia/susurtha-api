@@ -4,6 +4,7 @@ export interface IBranch extends Document {
     code: string;
     type: 'INPATIENT_HOSPITAL' | 'CITY_CLINIC' | 'DIAGNOSTIC_CENTER';
     tagline?: string;
+    mapsUrl?: string;
     address: {
         street: string;
         city: string;

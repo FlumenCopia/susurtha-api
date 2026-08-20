@@ -596,8 +596,13 @@ class PublicController {
             const page = reqPage ? parseInt(reqPage, 10) : 1;
             const skip = (page - 1) * limit;
             const [conditions, total] = await Promise.all([
-                Condition_model_1.default.find({ status: 'published', isDeleted: false }).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit),
-                Condition_model_1.default.countDocuments({ status: 'published', isDeleted: false }),
+                Condition_model_1.default.find({ isDeleted: false })
+                    .populate('recommendedTreatmentIds', 'title slug category shortDescription durationMinutes coverImage')
+                    .populate('specialistDoctorIds', 'name slug designation qualifications photo photoUrl')
+                    .select('-__v -createdAt -updatedAt -isDeleted')
+                    .skip(skip)
+                    .limit(limit),
+                Condition_model_1.default.countDocuments({ isDeleted: false }),
             ]);
             const data = conditions;
             const totalCount = total || data.length;
@@ -620,8 +625,17 @@ class PublicController {
     // GET /api/v1/public/conditions/:slug
     static async getConditionBySlug(req, res) {
         try {
-            const condition = await Condition_model_1.default.findOne({ slug: req.params.slug, status: 'published', isDeleted: false })
+            const targetSlug = req.params.slug;
+            const isObjectId = /^[0-9a-fA-F]{24}$/.test(targetSlug);
+            const query = {
+                isDeleted: false,
+                $or: isObjectId ? [{ slug: targetSlug }, { _id: targetSlug }] : [{ slug: targetSlug }],
+            };
+            const condition = await Condition_model_1.default.findOne(query)
                 .populate('assignedBranchIds', 'name code address')
+                .populate('recommendedTreatmentIds', 'title slug category shortDescription durationMinutes coverImage')
+                .populate('recommendedPackageIds', 'title slug subtitle durationDays overview inclusions price coverImage image')
+                .populate('specialistDoctorIds', 'name slug designation qualifications photo photoUrl')
                 .select('-__v -createdAt -updatedAt -isDeleted');
             if (condition)
                 return res.status(200).json(ApiResponse_1.ApiResponse.success(condition, 'Condition fetched successfully'));
@@ -633,21 +647,67 @@ class PublicController {
     // GET /api/v1/public/treatments
     static async getTreatments(req, res) {
         try {
-            const { category, search, q, limit: reqLimit, page: reqPage } = req.query;
-            let query = { status: 'published', isDeleted: false };
-            if (category && category !== 'ALL') {
-                query.category = new RegExp(category, 'i');
+            const { category, sort, search, q, limit: reqLimit, page: reqPage } = req.query;
+            let query = { isDeleted: false };
+            if (category && String(category).toUpperCase() !== 'ALL' && String(category).toUpperCase() !== 'ALL TREATMENTS') {
+                const catStr = String(category).trim();
+                if (/pain/i.test(catStr)) {
+                    query.$or = [
+                        { category: /pain|spine|joint|kizhi|ortho/i },
+                        { title: /pain|spine|joint|kati|pizhichil|basti/i },
+                        { shortDescription: /pain|stiffness|joint/i },
+                        { indications: /pain|stiffness|arthritis/i },
+                    ];
+                }
+                else if (/women/i.test(catStr)) {
+                    query.$or = [
+                        { category: /women|gynaec|infertility/i },
+                        { title: /women|pcos|maternity|postnatal/i },
+                        { indications: /women|menstrual|pcos/i },
+                    ];
+                }
+                else if (/detox|cleansing/i.test(catStr)) {
+                    query.$or = [
+                        { category: /detox|panchakarma|cleansing/i },
+                        { title: /detox|panchakarma|nasya|basti|swedana/i },
+                    ];
+                }
+                else if (/wellness/i.test(catStr)) {
+                    query.$or = [
+                        { category: /wellness|rejuvenation/i },
+                        { title: /abhyangam|shirodhara|rejuvenation/i },
+                    ];
+                }
+                else {
+                    query.category = new RegExp(catStr, 'i');
+                }
             }
             const searchTerm = (search || q);
             if (searchTerm && searchTerm.trim()) {
                 const regex = new RegExp(searchTerm.trim(), 'i');
-                query.$or = [{ title: regex }, { name: regex }, { category: regex }, { shortDescription: regex }];
+                const searchCond = [{ title: regex }, { name: regex }, { category: regex }, { shortDescription: regex }, { fullDescription: regex }];
+                if (query.$or) {
+                    query = { $and: [{ $or: query.$or }, { $or: searchCond }] };
+                }
+                else {
+                    query.$or = searchCond;
+                }
             }
-            const limit = reqLimit ? parseInt(reqLimit, 10) : 10;
-            const page = reqPage ? parseInt(reqPage, 10) : 1;
+            const limit = reqLimit ? Math.min(Math.max(parseInt(reqLimit, 10) || 8, 1), 50) : 8;
+            const page = reqPage ? Math.max(parseInt(reqPage, 10) || 1, 1) : 1;
             const skip = (page - 1) * limit;
+            let sortOptions = { isFeatured: -1, createdAt: -1 };
+            if (sort === 'name') {
+                sortOptions = { title: 1 };
+            }
+            else if (sort === 'duration') {
+                sortOptions = { durationMinutes: 1 };
+            }
+            else if (sort === 'popular') {
+                sortOptions = { isFeatured: -1, createdAt: -1 };
+            }
             const [treatments, total] = await Promise.all([
-                Treatment_model_1.default.find(query).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit),
+                Treatment_model_1.default.find(query).select('-__v -createdAt -updatedAt -isDeleted').sort(sortOptions).skip(skip).limit(limit),
                 Treatment_model_1.default.countDocuments(query),
             ]);
             const data = treatments;
@@ -657,22 +717,42 @@ class PublicController {
                 page,
                 limit,
                 totalPages: Math.ceil(totalCount / limit) || 1,
+                hasMore: page * limit < totalCount,
             }));
         }
         catch (err) {
             return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'Public treatments fetched successfully', {
                 total: 0,
                 page: 1,
-                limit: 10,
+                limit: 8,
                 totalPages: 1,
+                hasMore: false,
             }));
+        }
+    }
+    // GET /api/v1/public/treatment-categories
+    static async getTreatmentCategories(req, res) {
+        try {
+            const categories = await Treatment_model_1.default.distinct('category', { isDeleted: false });
+            const filtered = categories.filter((c) => typeof c === 'string' && c.trim() !== '');
+            return res.status(200).json(ApiResponse_1.ApiResponse.success(filtered, 'Treatment categories fetched successfully'));
+        }
+        catch (err) {
+            return res.status(200).json(ApiResponse_1.ApiResponse.success(['Panchakarma & Detox', 'Pain Management', 'Women\'s Health', 'Nerve & Stress Relief', 'Specialized Care'], 'Treatment categories fetched successfully'));
         }
     }
     // GET /api/v1/public/treatments/:slug
     static async getTreatmentBySlug(req, res) {
         try {
-            const treatment = await Treatment_model_1.default.findOne({ slug: req.params.slug, status: 'published', isDeleted: false })
-                .populate('assignedBranchIds', 'name code address')
+            const targetSlug = req.params.slug;
+            const isObjectId = /^[0-9a-fA-F]{24}$/.test(targetSlug);
+            const query = {
+                isDeleted: false,
+                $or: isObjectId ? [{ slug: targetSlug }, { _id: targetSlug }] : [{ slug: targetSlug }],
+            };
+            const treatment = await Treatment_model_1.default.findOne(query)
+                .populate('doctorIds', 'name slug designation qualifications photo photoUrl')
+                .populate('assignedBranchIds', 'name code address features contact')
                 .select('-__v -createdAt -updatedAt -isDeleted');
             if (treatment)
                 return res.status(200).json(ApiResponse_1.ApiResponse.success(treatment, 'Treatment fetched successfully'));

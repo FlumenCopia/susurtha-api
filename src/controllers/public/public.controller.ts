@@ -651,8 +651,13 @@ export class PublicController {
       const skip = (page - 1) * limit;
 
       const [conditions, total] = await Promise.all([
-        Condition.find({ status: 'published', isDeleted: false }).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit),
-        Condition.countDocuments({ status: 'published', isDeleted: false }),
+        Condition.find({ isDeleted: false })
+          .populate('recommendedTreatmentIds', 'title slug category shortDescription durationMinutes coverImage')
+          .populate('specialistDoctorIds', 'name slug designation qualifications photo photoUrl')
+          .select('-__v -createdAt -updatedAt -isDeleted')
+          .skip(skip)
+          .limit(limit),
+        Condition.countDocuments({ isDeleted: false }),
       ]);
 
       const data = conditions;
@@ -680,9 +685,20 @@ export class PublicController {
   // GET /api/v1/public/conditions/:slug
   static async getConditionBySlug(req: Request, res: Response) {
     try {
-      const condition = await Condition.findOne({ slug: req.params.slug, status: 'published', isDeleted: false })
+      const targetSlug = req.params.slug;
+      const isObjectId = /^[0-9a-fA-F]{24}$/.test(targetSlug);
+      const query: any = {
+        isDeleted: false,
+        $or: isObjectId ? [{ slug: targetSlug }, { _id: targetSlug }] : [{ slug: targetSlug }],
+      };
+
+      const condition = await Condition.findOne(query)
         .populate('assignedBranchIds', 'name code address')
+        .populate('recommendedTreatmentIds', 'title slug category shortDescription durationMinutes coverImage')
+        .populate('recommendedPackageIds', 'title slug subtitle durationDays overview inclusions price coverImage image')
+        .populate('specialistDoctorIds', 'name slug designation qualifications photo photoUrl')
         .select('-__v -createdAt -updatedAt -isDeleted');
+
       if (condition) return res.status(200).json(ApiResponse.success(condition, 'Condition fetched successfully'));
     } catch (err) {}
     const fallback = FALLBACK_CONDITIONS.find((c) => c.slug === req.params.slug) || FALLBACK_CONDITIONS[0];
@@ -797,9 +813,18 @@ export class PublicController {
   // GET /api/v1/public/treatments/:slug
   static async getTreatmentBySlug(req: Request, res: Response) {
     try {
-      const treatment = await Treatment.findOne({ slug: req.params.slug, status: 'published', isDeleted: false })
-        .populate('assignedBranchIds', 'name code address')
+      const targetSlug = req.params.slug;
+      const isObjectId = /^[0-9a-fA-F]{24}$/.test(targetSlug);
+      const query: any = {
+        isDeleted: false,
+        $or: isObjectId ? [{ slug: targetSlug }, { _id: targetSlug }] : [{ slug: targetSlug }],
+      };
+
+      const treatment = await Treatment.findOne(query)
+        .populate('doctorIds', 'name slug designation qualifications photo photoUrl')
+        .populate('assignedBranchIds', 'name code address features contact')
         .select('-__v -createdAt -updatedAt -isDeleted');
+
       if (treatment) return res.status(200).json(ApiResponse.success(treatment, 'Treatment fetched successfully'));
     } catch (err) {}
     const fallback = FALLBACK_TREATMENTS.find((t) => t.slug === req.params.slug) || FALLBACK_TREATMENTS[0];

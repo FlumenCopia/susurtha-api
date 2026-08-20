@@ -3,7 +3,7 @@ import Treatment from '../models/Treatment.model';
 
 export const getTreatments = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { category, search, q, status, page = 1, limit = 10 } = req.query;
+    const { category, search, q, status, sort, page = 1, limit = 10 } = req.query;
     const filter: any = { isDeleted: false };
     
     if (status) filter.status = status;
@@ -17,6 +17,15 @@ export const getTreatments = async (req: Request, res: Response): Promise<void> 
       ];
     }
 
+    let sortOption: any = { createdAt: -1 };
+    if (sort === 'name') {
+      sortOption = { title: 1, name: 1 };
+    } else if (sort === 'duration') {
+      sortOption = { durationMinutes: 1, duration: 1, createdAt: -1 };
+    } else if (sort === 'popular') {
+      sortOption = { rating: -1, isFeatured: -1, createdAt: -1 };
+    }
+
     const isAll = req.query.all === 'true' || limit === '0' || limit === 'all';
     const limitNum = isAll ? 1000 : Number(limit) || 50;
     const pageNum = Number(page) || 1;
@@ -24,7 +33,7 @@ export const getTreatments = async (req: Request, res: Response): Promise<void> 
     const [treatments, total] = await Promise.all([
       Treatment.find(filter)
         .populate('doctorIds', 'name designation photo slug')
-        .sort({ createdAt: -1 })
+        .sort(sortOption)
         .skip(skip)
         .limit(limitNum),
       Treatment.countDocuments(filter),

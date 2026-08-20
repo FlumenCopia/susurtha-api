@@ -8,6 +8,8 @@ export interface IVideo extends Document {
     videoHost?: string;
     thumbnailUrl?: string;
     duration?: string;
+    level?: string;
+    rating?: string;
     description: string;
     doctorId?: mongoose.Types.ObjectId;
     treatmentId?: mongoose.Types.ObjectId;

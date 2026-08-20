@@ -47,6 +47,8 @@ const VideoSchema = new mongoose_1.Schema({
     videoHost: { type: String, default: 'youtube' },
     thumbnailUrl: { type: String, default: '' },
     duration: { type: String, default: '' },
+    level: { type: String, default: 'Clinical Class' },
+    rating: { type: String, default: '4.9★' },
     description: { type: String, default: '' },
     doctorId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Doctor' },
     treatmentId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Treatment' },

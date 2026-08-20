@@ -1,16 +1,30 @@
 import { Schema, Document } from 'mongoose';
+export interface ICarePackageDurationOption {
+    days: number;
+    price?: number;
+    label?: string;
+}
+export interface ICarePackageScheduleItem {
+    time?: string;
+    activity: string;
+}
 export interface ICarePackage extends Document {
     title: string;
     slug: string;
     subtitle?: string;
     durationDays: number;
+    durationOptions?: ICarePackageDurationOption[];
     assignedBranchIds: Schema.Types.ObjectId[];
     overview: string;
     icon?: string;
     meta?: string;
+    badge?: string;
+    highlights?: string[];
     inclusions: string[];
     exclusions: string[];
     targetAilments: string[];
+    dailySchedule?: ICarePackageScheduleItem[];
+    accommodationTypes?: string[];
     image?: string;
     galleryImages?: string[];
     price?: number;

@@ -11,6 +11,7 @@ const BranchSchema = new mongoose_1.Schema({
         default: 'INPATIENT_HOSPITAL',
     },
     tagline: { type: String },
+    mapsUrl: { type: String, default: '' },
     address: {
         street: { type: String, required: true },
         city: { type: String, required: true },

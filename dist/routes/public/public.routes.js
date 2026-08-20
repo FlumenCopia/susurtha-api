@@ -33,6 +33,7 @@ router.get('/faqs', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicC
 router.get('/conditions', (0, asyncHandler_1.asyncHandler)(condition_controller_1.getConditions));
 router.get('/conditions/:slug', (0, asyncHandler_1.asyncHandler)(condition_controller_1.getConditionBySlug));
 router.get('/treatments', (0, asyncHandler_1.asyncHandler)(treatment_controller_1.getTreatments));
+router.get('/treatment-categories', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getTreatmentCategories));
 router.get('/treatments/:slug', (0, asyncHandler_1.asyncHandler)(treatment_controller_1.getTreatmentBySlug));
 router.get('/ecosystem', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getEcosystemPillars));
 router.get('/ecosystem/:slug', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getEcosystemPillarBySlug));

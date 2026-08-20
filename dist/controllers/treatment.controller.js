@@ -7,7 +7,7 @@ exports.deleteTreatment = exports.updateTreatment = exports.createTreatment = ex
 const Treatment_model_1 = __importDefault(require("../models/Treatment.model"));
 const getTreatments = async (req, res) => {
     try {
-        const { category, search, q, status, page = 1, limit = 10 } = req.query;
+        const { category, search, q, status, sort, page = 1, limit = 10 } = req.query;
         const filter = { isDeleted: false };
         if (status)
             filter.status = status;
@@ -20,6 +20,16 @@ const getTreatments = async (req, res) => {
                 { shortDescription: { $regex: searchTerm.trim(), $options: 'i' } },
             ];
         }
+        let sortOption = { createdAt: -1 };
+        if (sort === 'name') {
+            sortOption = { title: 1, name: 1 };
+        }
+        else if (sort === 'duration') {
+            sortOption = { durationMinutes: 1, duration: 1, createdAt: -1 };
+        }
+        else if (sort === 'popular') {
+            sortOption = { rating: -1, isFeatured: -1, createdAt: -1 };
+        }
         const isAll = req.query.all === 'true' || limit === '0' || limit === 'all';
         const limitNum = isAll ? 1000 : Number(limit) || 50;
         const pageNum = Number(page) || 1;
@@ -27,7 +37,7 @@ const getTreatments = async (req, res) => {
         const [treatments, total] = await Promise.all([
             Treatment_model_1.default.find(filter)
                 .populate('doctorIds', 'name designation photo slug')
-                .sort({ createdAt: -1 })
+                .sort(sortOption)
                 .skip(skip)
                 .limit(limitNum),
             Treatment_model_1.default.countDocuments(filter),

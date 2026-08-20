@@ -1,22 +1,46 @@
 import mongoose, { Document } from 'mongoose';
+export interface ITreatmentBenefit {
+    title: string;
+    text?: string;
+    description?: string;
+    image?: string;
+    icon?: string;
+}
+export interface ITreatmentProcedureStep {
+    step?: string;
+    phase?: string;
+    title?: string;
+    detail?: string;
+    text?: string;
+    icon?: string;
+}
+export interface ITreatmentIndication {
+    title: string;
+    subtitle?: string;
+    icon?: string;
+}
 export interface ITreatment extends Document {
     title: string;
     slug: string;
     category: string;
     malayalam?: string;
+    badge?: string;
+    iconType?: string;
     shortDescription: string;
     fullDescription: string;
     coverImage?: string;
     galleryImages?: string[];
     durationMinutes: number;
     recommendedDays: number;
-    indications?: string[];
-    benefits?: string[];
+    indications?: Array<string | ITreatmentIndication>;
+    benefits?: Array<string | ITreatmentBenefit>;
     contraindications?: string[];
-    procedureSteps?: any[];
+    procedureSteps?: ITreatmentProcedureStep[];
     preparation?: string[];
     aftercare?: string[];
     safety?: string[];
+    expectations?: string[];
+    inclusions?: string[];
     faqs?: Array<{
         q?: string;
         a?: string;

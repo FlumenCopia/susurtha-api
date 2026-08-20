@@ -3,10 +3,12 @@ export interface ICondition extends Document {
     title: string;
     slug: string;
     category: string;
+    iconType?: string;
     shortDescription: string;
     fullDescription: string;
     coverImage?: string;
     reviewerName?: string;
+    reviewerTitle?: string;
     ayurvedicRootCause?: string;
     symptoms: string[];
     recommendedTreatmentIds: mongoose.Types.ObjectId[];
