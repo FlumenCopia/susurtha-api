@@ -141,8 +141,8 @@ export async function optimizeUploadedFile(file: Express.Multer.File): Promise<O
     ensureDir(path.dirname(outputPath));
 
     try {
-      const cmd = `"${ffmpegPath}" -y -i "${file.path}" -vf "scale='min(1920,iw)':-2" -c:v libx264 -crf 26 -preset fast -c:a aac -b:a 128k "${outputPath}"`;
-      await execPromise(cmd);
+      const cmd = `"${ffmpegPath}" -y -i "${file.path}" -vf "scale='min(1920,iw)':-2" -c:v libx264 -crf 26 -preset veryfast -c:a aac -b:a 128k "${outputPath}"`;
+      await execPromise(cmd, { timeout: 120000 });
 
       if (fs.existsSync(outputPath)) {
         const newStats = fs.statSync(outputPath);

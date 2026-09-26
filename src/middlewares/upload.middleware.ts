@@ -35,14 +35,25 @@ const storage = isVercel
     });
 
 const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-  const allowedTypes = /jpeg|jpg|png|webp|svg|gif|mp4|webm|mov|mkv|avi|pdf|doc|docx/;
-  const extName = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimeType = allowedTypes.test(file.mimetype) || file.mimetype.startsWith('video/') || file.mimetype.startsWith('image/');
+  const allowedExtensions = /\.(jpeg|jpg|png|webp|svg|gif|mp4|webm|mov|mkv|avi|m4v|pdf|doc|docx)$/i;
+  const ext = path.extname(file.originalname).toLowerCase();
+  const extValid = allowedExtensions.test(ext);
+  const mime = (file.mimetype || '').toLowerCase();
+  const mimeValid =
+    mime.startsWith('image/') ||
+    mime.startsWith('video/') ||
+    mime.startsWith('application/pdf') ||
+    mime.includes('quicktime') ||
+    mime === 'application/octet-stream' ||
+    !mime;
 
-  if (extName && mimeType) {
+  if (extValid && mimeValid) {
     return cb(null, true);
   }
-  cb(new ApiError(400, 'Invalid file type. Allowed formats: Images (JPEG, PNG, WEBP, SVG, GIF), Videos (MP4, WEBM, MOV, MKV, AVI), Documents (PDF, DOC, DOCX)'));
+  if (extValid) {
+    return cb(null, true);
+  }
+  cb(new ApiError(400, 'Invalid file type. Allowed formats: Images (JPEG, PNG, WEBP, SVG, GIF), Videos (MP4, WEBM, MOV, MKV, AVI, M4V), Documents (PDF, DOC, DOCX)'));
 };
 
 export const upload = multer({

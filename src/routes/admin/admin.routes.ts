@@ -1,5 +1,7 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
+import fs from 'fs';
+import path from 'path';
 import { AuthController } from '../../controllers/auth.controller';
 import { BranchController } from '../../controllers/branch.controller';
 import { DoctorController } from '../../controllers/doctor.controller';
@@ -20,7 +22,7 @@ import { getNewsEvents, createNewsEvent, updateNewsEvent, deleteNewsEvent } from
 import { getVideos, createVideo, updateVideo, deleteVideo } from '../../controllers/video.controller';
 import { getGalleryAlbums, createGalleryAlbum, updateGalleryAlbum, deleteGalleryAlbum } from '../../controllers/gallery.controller';
 import { getAffiliations, createAffiliation, updateAffiliation, deleteAffiliation } from '../../controllers/affiliation.controller';
-import { getMediaFiles, createMediaFileRecord, deleteMediaFile } from '../../controllers/media.controller';
+import { getMediaFiles, createMediaFileRecord, deleteMediaFile, bulkDeleteMediaFiles } from '../../controllers/media.controller';
 import { getAuditLogs } from '../../controllers/auditLog.controller';
 import { getFAQs, createFAQ, updateFAQ, deleteFAQ } from '../../controllers/faq.controller';
 import { getTestimonials, createTestimonial, updateTestimonial, deleteTestimonial } from '../../controllers/testimonial.controller';
@@ -204,6 +206,7 @@ router.delete('/affiliations/:id', requirePermission('media-coverage:write'), as
 
 router.get('/media-library', asyncHandler(getMediaFiles));
 router.post('/media-library', requirePermission('media-library:write'), asyncHandler(createMediaFileRecord));
+router.post('/media-library/bulk-delete', requirePermission('media-library:write'), asyncHandler(bulkDeleteMediaFiles));
 router.delete('/media-library/:id', requirePermission('media-library:write'), asyncHandler(deleteMediaFile));
 
 // File Upload Endpoint (Images & Videos)
@@ -219,6 +222,22 @@ router.post('/upload', upload.single('file'), requirePermission('media-library:w
   const optimized = await optimizeUploadedFile(req.file);
 
   const relativeUrl = `/uploads/${optimized.filename}`;
+
+  try {
+    const srcPath = optimized.path || path.join(process.cwd(), 'uploads', optimized.filename);
+    if (fs.existsSync(srcPath)) {
+      const frontendUploadDir = path.join(process.cwd(), '..', 'susrutha-web', 'frontend', 'public', 'uploads');
+      const adminUploadDir = path.join(process.cwd(), '..', 'susurtha-admin-ui', 'public', 'uploads');
+      if (fs.existsSync(frontendUploadDir)) {
+        fs.copyFileSync(srcPath, path.join(frontendUploadDir, optimized.filename));
+      }
+      if (fs.existsSync(adminUploadDir)) {
+        fs.copyFileSync(srcPath, path.join(adminUploadDir, optimized.filename));
+      }
+    }
+  } catch (syncErr) {
+    // Non-blocking sync
+  }
 
   const mediaRecord = await MediaFile.create({
     filename: optimized.filename,
