@@ -31,9 +31,21 @@ export const getGalleryAlbums = async (req: Request, res: Response): Promise<voi
 
 export const createGalleryAlbum = async (req: Request, res: Response): Promise<void> => {
   try {
+    delete req.body._id;
+    delete req.body.id;
+
     if (!req.body.slug && req.body.title) {
       req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
     }
+    if (!req.body.slug) {
+      req.body.slug = `album-${Date.now()}`;
+    }
+
+    const existing = await GalleryAlbum.findOne({ slug: req.body.slug });
+    if (existing) {
+      req.body.slug = `${req.body.slug}-${Date.now().toString().slice(-4)}`;
+    }
+
     const album = await GalleryAlbum.create(req.body);
     res.status(201).json({ success: true, data: album });
   } catch (error: any) {
