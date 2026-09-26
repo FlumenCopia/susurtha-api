@@ -51,3 +51,18 @@ export const deleteMediaFile = async (req: Request, res: Response): Promise<void
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+export const bulkDeleteMediaFiles = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { ids } = req.body;
+    if (!ids || !Array.isArray(ids) || ids.length === 0) {
+      res.status(400).json({ success: false, message: 'Please provide an array of file ids' });
+      return;
+    }
+    await MediaFile.updateMany({ _id: { $in: ids } }, { isDeleted: true });
+    res.status(200).json({ success: true, message: 'Media files deleted successfully' });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
