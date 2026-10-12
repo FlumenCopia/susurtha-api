@@ -35,8 +35,17 @@ const getGalleryAlbums = async (req, res) => {
 exports.getGalleryAlbums = getGalleryAlbums;
 const createGalleryAlbum = async (req, res) => {
     try {
+        delete req.body._id;
+        delete req.body.id;
         if (!req.body.slug && req.body.title) {
             req.body.slug = req.body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        }
+        if (!req.body.slug) {
+            req.body.slug = `album-${Date.now()}`;
+        }
+        const existing = await GalleryAlbum_model_1.default.findOne({ slug: req.body.slug });
+        if (existing) {
+            req.body.slug = `${req.body.slug}-${Date.now().toString().slice(-4)}`;
         }
         const album = await GalleryAlbum_model_1.default.create(req.body);
         res.status(201).json({ success: true, data: album });

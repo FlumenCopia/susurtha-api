@@ -125,8 +125,8 @@ async function optimizeUploadedFile(file) {
         const outputPath = path_1.default.join(uploadDir, mp4Filename);
         ensureDir(path_1.default.dirname(outputPath));
         try {
-            const cmd = `"${ffmpegPath}" -y -i "${file.path}" -vf "scale='min(1920,iw)':-2" -c:v libx264 -crf 26 -preset fast -c:a aac -b:a 128k "${outputPath}"`;
-            await execPromise(cmd);
+            const cmd = `"${ffmpegPath}" -y -i "${file.path}" -vf "scale='min(1920,iw)':-2" -c:v libx264 -crf 26 -preset veryfast -c:a aac -b:a 128k "${outputPath}"`;
+            await execPromise(cmd, { timeout: 120000 });
             if (fs_1.default.existsSync(outputPath)) {
                 const newStats = fs_1.default.statSync(outputPath);
                 if (file.path !== outputPath && fs_1.default.existsSync(file.path)) {

@@ -5,6 +5,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const mongoose_1 = __importDefault(require("mongoose"));
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 const auth_controller_1 = require("../../controllers/auth.controller");
 const branch_controller_1 = require("../../controllers/branch.controller");
 const doctor_controller_1 = require("../../controllers/doctor.controller");
@@ -177,6 +179,7 @@ router.put('/affiliations/:id', (0, auth_middleware_1.requirePermission)('media-
 router.delete('/affiliations/:id', (0, auth_middleware_1.requirePermission)('media-coverage:write'), (0, asyncHandler_1.asyncHandler)(affiliation_controller_1.deleteAffiliation));
 router.get('/media-library', (0, asyncHandler_1.asyncHandler)(media_controller_1.getMediaFiles));
 router.post('/media-library', (0, auth_middleware_1.requirePermission)('media-library:write'), (0, asyncHandler_1.asyncHandler)(media_controller_1.createMediaFileRecord));
+router.post('/media-library/bulk-delete', (0, auth_middleware_1.requirePermission)('media-library:write'), (0, asyncHandler_1.asyncHandler)(media_controller_1.bulkDeleteMediaFiles));
 router.delete('/media-library/:id', (0, auth_middleware_1.requirePermission)('media-library:write'), (0, asyncHandler_1.asyncHandler)(media_controller_1.deleteMediaFile));
 // File Upload Endpoint (Images & Videos)
 const upload_middleware_1 = require("../../middlewares/upload.middleware");
@@ -189,6 +192,22 @@ router.post('/upload', upload_middleware_1.upload.single('file'), (0, auth_middl
     // Auto-optimize uploaded images/videos (Sharp -> WebP for images, FFmpeg -> compressed MP4 for videos)
     const optimized = await (0, fileOptimizer_1.optimizeUploadedFile)(req.file);
     const relativeUrl = `/uploads/${optimized.filename}`;
+    try {
+        const srcPath = optimized.path || path_1.default.join(process.cwd(), 'uploads', optimized.filename);
+        if (fs_1.default.existsSync(srcPath)) {
+            const frontendUploadDir = path_1.default.join(process.cwd(), '..', 'susrutha-web', 'frontend', 'public', 'uploads');
+            const adminUploadDir = path_1.default.join(process.cwd(), '..', 'susurtha-admin-ui', 'public', 'uploads');
+            if (fs_1.default.existsSync(frontendUploadDir)) {
+                fs_1.default.copyFileSync(srcPath, path_1.default.join(frontendUploadDir, optimized.filename));
+            }
+            if (fs_1.default.existsSync(adminUploadDir)) {
+                fs_1.default.copyFileSync(srcPath, path_1.default.join(adminUploadDir, optimized.filename));
+            }
+        }
+    }
+    catch (syncErr) {
+        // Non-blocking sync
+    }
     const mediaRecord = await MediaFile_model_1.default.create({
         filename: optimized.filename,
         originalName: optimized.originalname,

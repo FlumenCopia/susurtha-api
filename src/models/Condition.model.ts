@@ -35,7 +35,7 @@ const ConditionSchema = new Schema<ICondition>(
   {
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, trim: true },
-    category: { type: String, default: 'General', trim: true },
+    category: { type: String, default: '', trim: true },
     iconType: { type: String, default: 'spine' },
     shortDescription: { type: String, required: true },
     fullDescription: { type: String, required: true },

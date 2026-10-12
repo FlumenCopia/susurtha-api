@@ -34,8 +34,8 @@ export interface ITreatment extends Document {
   fullDescription: string;
   coverImage?: string;
   galleryImages?: string[];
-  durationMinutes: number;
-  recommendedDays: number;
+  durationMinutes?: string | number;
+  recommendedDays?: string | number;
   indications?: Array<string | ITreatmentIndication>;
   benefits?: Array<string | ITreatmentBenefit>;
   contraindications?: string[];
@@ -66,7 +66,7 @@ const TreatmentSchema = new Schema<ITreatment>(
   {
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, trim: true },
-    category: { type: String, default: 'Panchakarma', trim: true },
+    category: { type: String, default: '', trim: true },
     malayalam: { type: String, default: '' },
     badge: { type: String, default: 'Specialized Therapy' },
     iconType: { type: String, default: 'lotus' },
@@ -74,8 +74,8 @@ const TreatmentSchema = new Schema<ITreatment>(
     fullDescription: { type: String, required: true },
     coverImage: { type: String, default: '' },
     galleryImages: [{ type: String }],
-    durationMinutes: { type: Number, default: 60 },
-    recommendedDays: { type: Number, default: 14 },
+    durationMinutes: { type: Schema.Types.Mixed, default: '' },
+    recommendedDays: { type: Schema.Types.Mixed, default: '' },
     indications: { type: Schema.Types.Mixed, default: [] },
     benefits: { type: Schema.Types.Mixed, default: [] },
     contraindications: [{ type: String }],

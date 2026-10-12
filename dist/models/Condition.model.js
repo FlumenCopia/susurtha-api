@@ -37,7 +37,7 @@ const mongoose_1 = __importStar(require("mongoose"));
 const ConditionSchema = new mongoose_1.Schema({
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, trim: true },
-    category: { type: String, default: 'General', trim: true },
+    category: { type: String, default: '', trim: true },
     iconType: { type: String, default: 'spine' },
     shortDescription: { type: String, required: true },
     fullDescription: { type: String, required: true },

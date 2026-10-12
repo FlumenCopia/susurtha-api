@@ -39,13 +39,23 @@ const storage = isVercel
         },
     });
 const fileFilter = (_req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp|svg|gif|mp4|webm|mov|mkv|avi|pdf|doc|docx/;
-    const extName = allowedTypes.test(path_1.default.extname(file.originalname).toLowerCase());
-    const mimeType = allowedTypes.test(file.mimetype) || file.mimetype.startsWith('video/') || file.mimetype.startsWith('image/');
-    if (extName && mimeType) {
+    const allowedExtensions = /\.(jpeg|jpg|png|webp|svg|gif|mp4|webm|mov|mkv|avi|m4v|pdf|doc|docx)$/i;
+    const ext = path_1.default.extname(file.originalname).toLowerCase();
+    const extValid = allowedExtensions.test(ext);
+    const mime = (file.mimetype || '').toLowerCase();
+    const mimeValid = mime.startsWith('image/') ||
+        mime.startsWith('video/') ||
+        mime.startsWith('application/pdf') ||
+        mime.includes('quicktime') ||
+        mime === 'application/octet-stream' ||
+        !mime;
+    if (extValid && mimeValid) {
         return cb(null, true);
     }
-    cb(new ApiError_1.ApiError(400, 'Invalid file type. Allowed formats: Images (JPEG, PNG, WEBP, SVG, GIF), Videos (MP4, WEBM, MOV, MKV, AVI), Documents (PDF, DOC, DOCX)'));
+    if (extValid) {
+        return cb(null, true);
+    }
+    cb(new ApiError_1.ApiError(400, 'Invalid file type. Allowed formats: Images (JPEG, PNG, WEBP, SVG, GIF), Videos (MP4, WEBM, MOV, MKV, AVI, M4V), Documents (PDF, DOC, DOCX)'));
 };
 exports.upload = (0, multer_1.default)({
     storage,

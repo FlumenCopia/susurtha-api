@@ -30,8 +30,8 @@ export interface ITreatment extends Document {
     fullDescription: string;
     coverImage?: string;
     galleryImages?: string[];
-    durationMinutes: number;
-    recommendedDays: number;
+    durationMinutes?: string | number;
+    recommendedDays?: string | number;
     indications?: Array<string | ITreatmentIndication>;
     benefits?: Array<string | ITreatmentBenefit>;
     contraindications?: string[];

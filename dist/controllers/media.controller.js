@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteMediaFile = exports.createMediaFileRecord = exports.getMediaFiles = void 0;
+exports.bulkDeleteMediaFiles = exports.deleteMediaFile = exports.createMediaFileRecord = exports.getMediaFiles = void 0;
 const MediaFile_model_1 = __importDefault(require("../models/MediaFile.model"));
 const getMediaFiles = async (req, res) => {
     try {
@@ -59,3 +59,18 @@ const deleteMediaFile = async (req, res) => {
     }
 };
 exports.deleteMediaFile = deleteMediaFile;
+const bulkDeleteMediaFiles = async (req, res) => {
+    try {
+        const { ids } = req.body;
+        if (!ids || !Array.isArray(ids) || ids.length === 0) {
+            res.status(400).json({ success: false, message: 'Please provide an array of file ids' });
+            return;
+        }
+        await MediaFile_model_1.default.updateMany({ _id: { $in: ids } }, { isDeleted: true });
+        res.status(200).json({ success: true, message: 'Media files deleted successfully' });
+    }
+    catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+exports.bulkDeleteMediaFiles = bulkDeleteMediaFiles;
