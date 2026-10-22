@@ -35,10 +35,18 @@ class LeadController {
                     { subject: { $regex: 'rating|feedback', $options: 'i' } },
                 ];
             }
+            else if (leadType === 'INTERNATIONAL_PATIENT') {
+                query.$or = [
+                    { leadType: 'INTERNATIONAL_PATIENT' },
+                    { subject: { $regex: 'international', $options: 'i' } },
+                    { message: { $regex: 'international patient|country of residence|\\[form: international', $options: 'i' } },
+                ];
+            }
             else if (leadType === 'GENERAL_INQUIRY') {
                 query.packageId = null;
                 query.treatmentId = null;
-                query.subject = { $not: { $regex: 'package|treatment|therapy', $options: 'i' } };
+                query.subject = { $not: { $regex: 'package|treatment|therapy|international', $options: 'i' } };
+                query.message = { $not: { $regex: 'international patient|country of residence|\\[form: international', $options: 'i' } };
             }
         }
         if (q) {

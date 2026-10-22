@@ -10,7 +10,7 @@ const LeadSchema = new mongoose_1.Schema({
     message: { type: String },
     leadType: {
         type: String,
-        enum: ['PACKAGE_BOOKING', 'SINGLE_TREATMENT', 'GENERAL_INQUIRY', 'FEEDBACK_RATING'],
+        enum: ['PACKAGE_BOOKING', 'SINGLE_TREATMENT', 'GENERAL_INQUIRY', 'FEEDBACK_RATING', 'INTERNATIONAL_PATIENT'],
         default: 'GENERAL_INQUIRY',
     },
     packageId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'CarePackage' },

@@ -5,7 +5,7 @@ export interface ILead extends Document {
     email?: string;
     subject?: string;
     message?: string;
-    leadType: 'PACKAGE_BOOKING' | 'SINGLE_TREATMENT' | 'GENERAL_INQUIRY' | 'FEEDBACK_RATING';
+    leadType: 'PACKAGE_BOOKING' | 'SINGLE_TREATMENT' | 'GENERAL_INQUIRY' | 'FEEDBACK_RATING' | 'INTERNATIONAL_PATIENT';
     packageId?: Schema.Types.ObjectId;
     treatmentId?: Schema.Types.ObjectId;
     doctorId?: Schema.Types.ObjectId;
