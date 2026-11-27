@@ -421,8 +421,21 @@ export class PublicController {
       const page = reqPage ? parseInt(reqPage as string, 10) : 1;
       const skip = (page - 1) * limit;
 
-      const blogs = await Blog.find({ status: 'PUBLISHED', isDeleted: false }).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit);
-      return res.status(200).json(ApiResponse.success(blogs, 'Public blogs fetched successfully'));
+      const [blogs, total] = await Promise.all([
+        Blog.find({ status: 'PUBLISHED', isDeleted: false })
+          .sort({ publishedAt: -1, createdAt: -1 })
+          .select('-__v -createdAt -updatedAt -isDeleted')
+          .skip(skip)
+          .limit(limit),
+        Blog.countDocuments({ status: 'PUBLISHED', isDeleted: false }),
+      ]);
+      return res.status(200).json({
+        statusCode: 200,
+        success: true,
+        message: 'Public blogs fetched successfully',
+        data: blogs,
+        meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1, hasMore: page * limit < total },
+      });
     } catch (err) {
       return res.status(200).json(ApiResponse.success([], 'Blogs fetched successfully'));
     }
