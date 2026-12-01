@@ -22,6 +22,7 @@ const Video_model_1 = __importDefault(require("../../models/Video.model"));
 const Affiliation_model_1 = __importDefault(require("../../models/Affiliation.model"));
 const ApiResponse_1 = require("../../utils/ApiResponse");
 const ApiError_1 = require("../../utils/ApiError");
+const sanitizer_1 = require("../../utils/sanitizer");
 const FALLBACK_BRANCHES = [
     {
         _id: 'ktk-main-branch',
@@ -388,8 +389,21 @@ class PublicController {
             const limit = reqLimit ? parseInt(reqLimit, 10) : 50;
             const page = reqPage ? parseInt(reqPage, 10) : 1;
             const skip = (page - 1) * limit;
-            const blogs = await Blog_model_1.Blog.find({ status: 'PUBLISHED', isDeleted: false }).select('-__v -createdAt -updatedAt -isDeleted').skip(skip).limit(limit);
-            return res.status(200).json(ApiResponse_1.ApiResponse.success(blogs, 'Public blogs fetched successfully'));
+            const [blogs, total] = await Promise.all([
+                Blog_model_1.Blog.find({ status: 'PUBLISHED', isDeleted: false })
+                    .sort({ publishedAt: -1, createdAt: -1 })
+                    .select('-__v -createdAt -updatedAt -isDeleted')
+                    .skip(skip)
+                    .limit(limit),
+                Blog_model_1.Blog.countDocuments({ status: 'PUBLISHED', isDeleted: false }),
+            ]);
+            return res.status(200).json({
+                statusCode: 200,
+                success: true,
+                message: 'Public blogs fetched successfully',
+                data: blogs,
+                meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1, hasMore: page * limit < total },
+            });
         }
         catch (err) {
             return res.status(200).json(ApiResponse_1.ApiResponse.success([], 'Blogs fetched successfully'));
@@ -484,7 +498,12 @@ class PublicController {
     // POST /api/v1/public/appointment
     static async bookAppointment(req, res) {
         const { name, phone, email, date, doctorId, branchId, symptoms, timeSlot, preferredTimeSlot, consultationMode, patientAge, patientGender } = req.body;
-        if (!name || !phone) {
+        const cleanName = sanitizer_1.InputSanitizer.sanitizeString(name);
+        const cleanPhone = sanitizer_1.InputSanitizer.sanitizeString(phone);
+        const cleanEmail = email ? sanitizer_1.InputSanitizer.sanitizeString(email) : '';
+        const cleanSymptoms = symptoms ? sanitizer_1.InputSanitizer.sanitizeString(symptoms) : '';
+        const cleanSlot = sanitizer_1.InputSanitizer.sanitizeString(preferredTimeSlot || timeSlot || '10:00 AM') || '10:00 AM';
+        if (!cleanName || !cleanPhone) {
             throw ApiError_1.ApiError.badRequest('Name and Phone are required for booking');
         }
         // Map frontend consultationMode to backend consultationType enum
@@ -516,20 +535,19 @@ class PublicController {
             }
             catch (e) { }
         }
-        const slot = preferredTimeSlot || timeSlot || '10:00 AM';
         const appointmentNumber = `APT-${Date.now().toString().slice(-6)}`;
         const appointment = await Appointment_model_1.Appointment.create({
             appointmentNumber,
-            patientName: name,
-            patientPhone: phone,
-            patientEmail: email || '',
+            patientName: cleanName,
+            patientPhone: cleanPhone,
+            patientEmail: cleanEmail,
             patientAge: patientAge ? parseInt(String(patientAge), 10) : undefined,
             patientGender: patientGender ? patientGender.toUpperCase() : undefined,
             preferredDate: date ? new Date(date) : new Date(),
-            preferredTimeSlot: slot,
+            preferredTimeSlot: cleanSlot,
             doctorId: doctorId || undefined,
             branchId: finalBranchId || undefined,
-            symptomsNote: symptoms || '',
+            symptomsNote: cleanSymptoms,
             consultationType,
             status: 'PENDING',
         });
@@ -538,24 +556,30 @@ class PublicController {
     // POST /api/v1/public/contact
     static async submitLead(req, res) {
         const { name, phone, email, subject, message, branchId, leadType, packageId, treatmentId, doctorId, rating, preferredDate, preferredTimeSlot, symptomsNote } = req.body;
-        if (!name || !phone) {
+        const cleanName = sanitizer_1.InputSanitizer.sanitizeString(name);
+        const cleanPhone = sanitizer_1.InputSanitizer.sanitizeString(phone);
+        const cleanEmail = email ? sanitizer_1.InputSanitizer.sanitizeString(email) : undefined;
+        const cleanSubject = subject ? sanitizer_1.InputSanitizer.sanitizeString(subject) : undefined;
+        const cleanMessage = message ? sanitizer_1.InputSanitizer.sanitizeString(message) : undefined;
+        const cleanSymptomsNote = symptomsNote ? sanitizer_1.InputSanitizer.sanitizeString(symptomsNote) : undefined;
+        if (!cleanName || !cleanPhone) {
             throw ApiError_1.ApiError.badRequest('Name and Phone are required');
         }
         const computedLeadType = leadType || (packageId ? 'PACKAGE_BOOKING' : treatmentId ? 'SINGLE_TREATMENT' : rating ? 'FEEDBACK_RATING' : 'GENERAL_INQUIRY');
         const lead = await Lead_model_1.Lead.create({
-            name,
-            phone,
-            email,
-            subject: subject || (computedLeadType === 'PACKAGE_BOOKING' ? 'Package Booking Request' : computedLeadType === 'SINGLE_TREATMENT' ? 'Treatment Reservation Request' : 'General Inquiry'),
-            message: message || symptomsNote || '',
+            name: cleanName,
+            phone: cleanPhone,
+            email: cleanEmail,
+            subject: cleanSubject || (computedLeadType === 'PACKAGE_BOOKING' ? 'Package Booking Request' : computedLeadType === 'SINGLE_TREATMENT' ? 'Treatment Reservation Request' : 'General Inquiry'),
+            message: cleanMessage || cleanSymptomsNote || '',
             leadType: computedLeadType,
             packageId: packageId || undefined,
             treatmentId: treatmentId || undefined,
             doctorId: doctorId || undefined,
             rating: rating || undefined,
             preferredDate: preferredDate || undefined,
-            preferredTimeSlot: preferredTimeSlot || undefined,
-            symptomsNote: symptomsNote || undefined,
+            preferredTimeSlot: preferredTimeSlot ? sanitizer_1.InputSanitizer.sanitizeString(preferredTimeSlot) : undefined,
+            symptomsNote: cleanSymptomsNote,
             branchId: branchId || undefined,
             status: 'NEW',
         });
@@ -564,25 +588,30 @@ class PublicController {
     // POST /api/v1/public/feedback
     static async submitFeedback(req, res) {
         const { name, phone, rating, message } = req.body;
-        if (!name || !message) {
+        const cleanName = sanitizer_1.InputSanitizer.sanitizeString(name);
+        const cleanPhone = phone ? sanitizer_1.InputSanitizer.sanitizeString(phone) : 'N/A';
+        const cleanMessage = sanitizer_1.InputSanitizer.sanitizeString(message);
+        const safeRating = Math.min(5, Math.max(1, parseInt(String(rating || 5), 10) || 5));
+        if (!cleanName || !cleanMessage) {
             throw ApiError_1.ApiError.badRequest('Name and Message are required');
         }
+        // Hold public feedback in INACTIVE state until moderated by hospital admins
         const testimonial = await Testimonial_model_1.Testimonial.create({
-            patientName: name,
+            patientName: cleanName,
             patientLocation: 'Website Feedback',
-            reviewText: message,
-            rating: rating ? parseInt(rating, 10) || 5 : 5,
-            status: 'ACTIVE',
+            reviewText: cleanMessage,
+            rating: safeRating,
+            status: 'INACTIVE',
             isFeatured: false,
         });
         // Also record as a Feedback Rating Lead in admin CMS
         await Lead_model_1.Lead.create({
-            name,
-            phone: phone || 'N/A',
-            subject: `Feedback Rating (${rating || 5} Stars)`,
-            message,
+            name: cleanName,
+            phone: cleanPhone,
+            subject: `Feedback Rating (${safeRating} Stars)`,
+            message: cleanMessage,
             leadType: 'FEEDBACK_RATING',
-            rating: rating ? parseInt(rating, 10) || 5 : 5,
+            rating: safeRating,
             source: 'FEEDBACK_FORM',
             status: 'NEW',
         });

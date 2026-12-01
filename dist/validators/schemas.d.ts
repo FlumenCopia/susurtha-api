@@ -106,6 +106,22 @@ export declare const leadSchema: z.ZodObject<{
     preferredTimeSlot: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
     symptomsNote: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
 }, z.ZodTypeAny, "passthrough">>;
+export declare const feedbackSchema: z.ZodObject<{
+    name: z.ZodString;
+    phone: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
+    rating: z.ZodOptional<z.ZodNumber>;
+    message: z.ZodString;
+}, "passthrough", z.ZodTypeAny, z.objectOutputType<{
+    name: z.ZodString;
+    phone: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
+    rating: z.ZodOptional<z.ZodNumber>;
+    message: z.ZodString;
+}, z.ZodTypeAny, "passthrough">, z.objectInputType<{
+    name: z.ZodString;
+    phone: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
+    rating: z.ZodOptional<z.ZodNumber>;
+    message: z.ZodString;
+}, z.ZodTypeAny, "passthrough">>;
 export declare const loginSchema: z.ZodObject<{
     email: z.ZodString;
     password: z.ZodString;

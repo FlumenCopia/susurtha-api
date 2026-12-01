@@ -539,7 +539,13 @@ export class PublicController {
   // POST /api/v1/public/appointment
   static async bookAppointment(req: Request, res: Response) {
     const { name, phone, email, date, doctorId, branchId, symptoms, timeSlot, preferredTimeSlot, consultationMode, patientAge, patientGender } = req.body;
-    if (!name || !phone) {
+    const cleanName = InputSanitizer.sanitizeString(name);
+    const cleanPhone = InputSanitizer.sanitizeString(phone);
+    const cleanEmail = email ? InputSanitizer.sanitizeString(email) : '';
+    const cleanSymptoms = symptoms ? InputSanitizer.sanitizeString(symptoms) : '';
+    const cleanSlot = InputSanitizer.sanitizeString(preferredTimeSlot || timeSlot || '10:00 AM') || '10:00 AM';
+
+    if (!cleanName || !cleanPhone) {
       throw ApiError.badRequest('Name and Phone are required for booking');
     }
 
@@ -572,21 +578,20 @@ export class PublicController {
       } catch (e) {}
     }
 
-    const slot = preferredTimeSlot || timeSlot || '10:00 AM';
     const appointmentNumber = `APT-${Date.now().toString().slice(-6)}`;
 
     const appointment = await Appointment.create({
       appointmentNumber,
-      patientName: name,
-      patientPhone: phone,
-      patientEmail: email || '',
+      patientName: cleanName,
+      patientPhone: cleanPhone,
+      patientEmail: cleanEmail,
       patientAge: patientAge ? parseInt(String(patientAge), 10) : undefined,
       patientGender: patientGender ? (patientGender.toUpperCase() as 'MALE' | 'FEMALE' | 'OTHER') : undefined,
       preferredDate: date ? new Date(date) : new Date(),
-      preferredTimeSlot: slot,
+      preferredTimeSlot: cleanSlot,
       doctorId: doctorId || undefined,
       branchId: finalBranchId || undefined,
-      symptomsNote: symptoms || '',
+      symptomsNote: cleanSymptoms,
       consultationType,
       status: 'PENDING',
     });
@@ -597,26 +602,33 @@ export class PublicController {
   // POST /api/v1/public/contact
   static async submitLead(req: Request, res: Response) {
     const { name, phone, email, subject, message, branchId, leadType, packageId, treatmentId, doctorId, rating, preferredDate, preferredTimeSlot, symptomsNote } = req.body;
-    if (!name || !phone) {
+    const cleanName = InputSanitizer.sanitizeString(name);
+    const cleanPhone = InputSanitizer.sanitizeString(phone);
+    const cleanEmail = email ? InputSanitizer.sanitizeString(email) : undefined;
+    const cleanSubject = subject ? InputSanitizer.sanitizeString(subject) : undefined;
+    const cleanMessage = message ? InputSanitizer.sanitizeString(message) : undefined;
+    const cleanSymptomsNote = symptomsNote ? InputSanitizer.sanitizeString(symptomsNote) : undefined;
+
+    if (!cleanName || !cleanPhone) {
       throw ApiError.badRequest('Name and Phone are required');
     }
 
     const computedLeadType = leadType || (packageId ? 'PACKAGE_BOOKING' : treatmentId ? 'SINGLE_TREATMENT' : rating ? 'FEEDBACK_RATING' : 'GENERAL_INQUIRY');
 
     const lead = await Lead.create({
-      name,
-      phone,
-      email,
-      subject: subject || (computedLeadType === 'PACKAGE_BOOKING' ? 'Package Booking Request' : computedLeadType === 'SINGLE_TREATMENT' ? 'Treatment Reservation Request' : 'General Inquiry'),
-      message: message || symptomsNote || '',
+      name: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail,
+      subject: cleanSubject || (computedLeadType === 'PACKAGE_BOOKING' ? 'Package Booking Request' : computedLeadType === 'SINGLE_TREATMENT' ? 'Treatment Reservation Request' : 'General Inquiry'),
+      message: cleanMessage || cleanSymptomsNote || '',
       leadType: computedLeadType,
       packageId: packageId || undefined,
       treatmentId: treatmentId || undefined,
       doctorId: doctorId || undefined,
       rating: rating || undefined,
       preferredDate: preferredDate || undefined,
-      preferredTimeSlot: preferredTimeSlot || undefined,
-      symptomsNote: symptomsNote || undefined,
+      preferredTimeSlot: preferredTimeSlot ? InputSanitizer.sanitizeString(preferredTimeSlot) : undefined,
+      symptomsNote: cleanSymptomsNote,
       branchId: branchId || undefined,
       status: 'NEW',
     });
@@ -627,27 +639,33 @@ export class PublicController {
   // POST /api/v1/public/feedback
   static async submitFeedback(req: Request, res: Response) {
     const { name, phone, rating, message } = req.body;
-    if (!name || !message) {
+    const cleanName = InputSanitizer.sanitizeString(name);
+    const cleanPhone = phone ? InputSanitizer.sanitizeString(phone) : 'N/A';
+    const cleanMessage = InputSanitizer.sanitizeString(message);
+    const safeRating = Math.min(5, Math.max(1, parseInt(String(rating || 5), 10) || 5));
+
+    if (!cleanName || !cleanMessage) {
       throw ApiError.badRequest('Name and Message are required');
     }
 
+    // Hold public feedback in INACTIVE state until moderated by hospital admins
     const testimonial = await Testimonial.create({
-      patientName: name,
+      patientName: cleanName,
       patientLocation: 'Website Feedback',
-      reviewText: message,
-      rating: rating ? parseInt(rating as string, 10) || 5 : 5,
-      status: 'ACTIVE',
+      reviewText: cleanMessage,
+      rating: safeRating,
+      status: 'INACTIVE',
       isFeatured: false,
     });
 
     // Also record as a Feedback Rating Lead in admin CMS
     await Lead.create({
-      name,
-      phone: phone || 'N/A',
-      subject: `Feedback Rating (${rating || 5} Stars)`,
-      message,
+      name: cleanName,
+      phone: cleanPhone,
+      subject: `Feedback Rating (${safeRating} Stars)`,
+      message: cleanMessage,
       leadType: 'FEEDBACK_RATING',
-      rating: rating ? parseInt(rating as string, 10) || 5 : 5,
+      rating: safeRating,
       source: 'FEEDBACK_FORM',
       status: 'NEW',
     });

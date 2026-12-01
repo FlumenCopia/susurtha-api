@@ -45,6 +45,14 @@ export const leadSchema = z.object({
 }).passthrough();
 
 
+// Public Feedback Submission Schema
+export const feedbackSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name cannot exceed 100 characters'),
+  phone: z.string().trim().regex(/^[0-9+()\s-]{7,25}$/, 'Invalid phone number format').optional().or(z.literal('')),
+  rating: z.coerce.number().int().min(1).max(5).optional(),
+  message: z.string().trim().min(3, 'Feedback message is required').max(2000, 'Feedback cannot exceed 2000 characters'),
+}).passthrough();
+
 // Admin User Login Schema
 export const loginSchema = z.object({
   email: z.string().trim().email('Invalid email address format'),

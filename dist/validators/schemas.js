@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.loginSchema = exports.leadSchema = exports.bookingSchema = void 0;
+exports.loginSchema = exports.feedbackSchema = exports.leadSchema = exports.bookingSchema = void 0;
 const zod_1 = require("zod");
 /**
  * Enterprise Zod Schema Definitions
@@ -42,6 +42,13 @@ exports.leadSchema = zod_1.z.object({
     preferredDate: zod_1.z.string().optional().or(zod_1.z.literal('')),
     preferredTimeSlot: zod_1.z.string().optional().or(zod_1.z.literal('')),
     symptomsNote: zod_1.z.string().optional().or(zod_1.z.literal('')),
+}).passthrough();
+// Public Feedback Submission Schema
+exports.feedbackSchema = zod_1.z.object({
+    name: zod_1.z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name cannot exceed 100 characters'),
+    phone: zod_1.z.string().trim().regex(/^[0-9+()\s-]{7,25}$/, 'Invalid phone number format').optional().or(zod_1.z.literal('')),
+    rating: zod_1.z.coerce.number().int().min(1).max(5).optional(),
+    message: zod_1.z.string().trim().min(3, 'Feedback message is required').max(2000, 'Feedback cannot exceed 2000 characters'),
 }).passthrough();
 // Admin User Login Schema
 exports.loginSchema = zod_1.z.object({
