@@ -122,6 +122,7 @@ router.put('/departments/:id', requirePermission('departments:write'), asyncHand
 router.delete('/departments/:id', requirePermission('departments:write'), asyncHandler(DepartmentController.deleteDepartment));
 
 router.get('/appointments', asyncHandler(AppointmentController.getAllAppointments));
+router.get('/appointments/availability-check', asyncHandler(AppointmentController.checkAvailability));
 router.get('/appointments/:id', asyncHandler(AppointmentController.getAppointmentById));
 router.post('/appointments', requirePermission('appointments:write'), asyncHandler(AppointmentController.createAppointment));
 router.put('/appointments/:id', requirePermission('appointments:write'), asyncHandler(AppointmentController.updateAppointment));

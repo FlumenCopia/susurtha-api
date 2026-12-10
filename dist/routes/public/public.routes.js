@@ -47,6 +47,7 @@ router.get('/blogs/:slug', (0, asyncHandler_1.asyncHandler)(public_controller_1.
 router.get('/facilities', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getFacilities));
 router.get('/testimonials', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getTestimonials));
 router.get('/faqs', (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getFaqs));
+router.get('/appointments/availability', publicSearchLimiter, (0, asyncHandler_1.asyncHandler)(public_controller_1.PublicController.getAppointmentAvailability));
 // Public Website Parity Endpoints
 router.get('/conditions', (0, asyncHandler_1.asyncHandler)(condition_controller_1.getConditions));
 router.get('/conditions/:slug', (0, asyncHandler_1.asyncHandler)(condition_controller_1.getConditionBySlug));

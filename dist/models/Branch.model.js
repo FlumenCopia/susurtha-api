@@ -25,6 +25,18 @@ const BranchSchema = new mongoose_1.Schema({
         emergencyPhone: { type: String },
     },
     opdTimings: { type: String, default: '09:00 AM - 07:00 PM' },
+    scheduleConfig: {
+        openDays: {
+            type: [String],
+            default: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        },
+        startTime: { type: String, default: '09:00' },
+        endTime: { type: String, default: '19:00' },
+        breakStart: { type: String, default: '' },
+        breakEnd: { type: String, default: '' },
+        slotDurationMinutes: { type: Number, default: 30 },
+        blockedDates: { type: [String], default: [] },
+    },
     bedCapacity: { type: Number, default: 0 },
     features: [{ type: String }],
     coverImage: { type: String },

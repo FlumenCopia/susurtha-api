@@ -2,6 +2,52 @@ import { Request, Response, NextFunction } from 'express';
 import { Branch } from '../models/Branch.model';
 import { ApiResponse } from '../utils/ApiResponse';
 import { ApiError } from '../utils/ApiError';
+import {
+  formatTimeRange12h,
+  normalizeShortDay,
+  parseTimeToMinutes,
+  formatMinutes24h,
+  resolveEffectiveBranchSchedule,
+} from '../utils/scheduleResolver';
+
+function normalizeBranchPayloadSchedule(body: any) {
+  if (!body || typeof body !== 'object') return body;
+  const payload = { ...body };
+  if (payload.code) {
+    payload.code = String(payload.code).toUpperCase().trim();
+  }
+  if (payload.scheduleConfig && typeof payload.scheduleConfig === 'object') {
+    const sc = payload.scheduleConfig;
+    const openDays = Array.isArray(sc.openDays)
+      ? sc.openDays.map((d: string) => normalizeShortDay(d)).filter((d: string | null): d is string => Boolean(d))
+      : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const sMin = parseTimeToMinutes(sc.startTime) ?? 9 * 60;
+    const eMin = parseTimeToMinutes(sc.endTime) ?? 19 * 60;
+    const startTime = formatMinutes24h(sMin);
+    const endTime = formatMinutes24h(eMin > sMin ? eMin : 19 * 60);
+    const slotDurationMinutes = Math.max(10, Math.min(180, Number(sc.slotDurationMinutes) || 30));
+    payload.scheduleConfig = {
+      openDays: Array.from(new Set(openDays)),
+      startTime,
+      endTime,
+      breakStart: sc.breakStart || '',
+      breakEnd: sc.breakEnd || '',
+      slotDurationMinutes,
+      blockedDates: Array.isArray(sc.blockedDates)
+        ? sc.blockedDates.map((d: string) => String(d).trim()).filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+        : [],
+    };
+    const formattedRange = formatTimeRange12h(startTime, endTime);
+    if (formattedRange && (!payload.opdTimings || payload.autoSyncOpdTimings !== false)) {
+      payload.opdTimings = formattedRange;
+    }
+  } else if (payload.opdTimings) {
+    const resolved = resolveEffectiveBranchSchedule(payload);
+    payload.scheduleConfig = resolved;
+  }
+  delete payload.autoSyncOpdTimings;
+  return payload;
+}
 
 export class BranchController {
   public static async getAllBranches(req: Request, res: Response, next: NextFunction) {
@@ -26,11 +72,17 @@ export class BranchController {
         Branch.countDocuments(query),
       ]);
 
+      const hydratedBranches = branches.map((b) => {
+        const obj = b.toObject();
+        obj.scheduleConfig = resolveEffectiveBranchSchedule(obj);
+        return obj;
+      });
+
       res.status(200).json({
         statusCode: 200,
         success: true,
         message: 'Branches fetched successfully',
-        data: branches,
+        data: hydratedBranches,
         meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
       });
     } catch (error) {
@@ -50,7 +102,8 @@ export class BranchController {
 
   public static async createBranch(req: Request, res: Response, next: NextFunction) {
     try {
-      const newBranch = await Branch.create(req.body);
+      const payload = normalizeBranchPayloadSchedule(req.body);
+      const newBranch = await Branch.create(payload);
       res.status(201).json(new ApiResponse(201, 'Branch created successfully', newBranch));
     } catch (error) {
       next(error);
@@ -59,9 +112,10 @@ export class BranchController {
 
   public static async updateBranch(req: Request, res: Response, next: NextFunction) {
     try {
+      const payload = normalizeBranchPayloadSchedule(req.body);
       const updated = await Branch.findOneAndUpdate(
         { _id: req.params.id, isDeleted: false },
-        req.body,
+        payload,
         { new: true, runValidators: true }
       );
       if (!updated) throw new ApiError(404, 'Branch not found');

@@ -20,6 +20,14 @@ import Affiliation from '../../models/Affiliation.model';
 import { ApiResponse } from '../../utils/ApiResponse';
 import { ApiError } from '../../utils/ApiError';
 import { InputSanitizer } from '../../utils/sanitizer';
+import {
+  checkDoctorBranchDateAvailability,
+  hydrateDoctorDynamicSchedules,
+  normalizeSlotLabel,
+  resolveBranchDoc,
+  resolveDoctorDoc,
+} from '../../utils/appointmentAvailability';
+import { getISTDateKey, resolveEffectiveBranchSchedule } from '../../utils/scheduleResolver';
 
 const FALLBACK_BRANCHES = [
   {
@@ -28,23 +36,25 @@ const FALLBACK_BRANCHES = [
     code: 'KTK',
     type: 'INPATIENT_HOSPITAL',
     tagline: '40-Bed Inpatient Panchakarma Hospital Campus & Research Institute',
-    address: { street: 'Kattakada-Killi Main Road', city: 'Thiruvananthapuram', state: 'Kerala', pincode: '695572', coordinates: { lat: 8.5085, lng: 77.0805 } },
-    contact: { phone: ['+91 96566 56736', '+91 471 229 0256'], email: 'kattakada@susruthaayurveda.com', emergencyPhone: '+91 96566 56736' },
-    opdTimings: '09:00 AM - 07:00 PM (Mon - Sun)',
+    address: { street: 'Opposite Christian College, Kattakada', city: 'Thiruvananthapuram', state: 'Kerala', pincode: '695572', coordinates: { lat: 8.5085, lng: 77.0805 } },
+    contact: { phone: ['0471-2291027', '+91 96566 56736'], email: 'susruthaayurveda@gmail.com', emergencyPhone: '+91 96566 56736' },
+    opdTimings: '09:00 AM - 07:00 PM',
+    scheduleConfig: { openDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], startTime: '09:00', endTime: '19:00', slotDurationMinutes: 30, blockedDates: [] },
     bedCapacity: 40,
     features: ['40 Inpatient Beds', 'Private Panchakarma Cottages', 'Herbal Species Botanical Garden', 'Organic Pure Vegetarian Kitchen'],
     isMainBranch: true,
     status: 'ACTIVE',
   },
   {
-    _id: 'kwr-city-branch',
-    name: 'Kowdiar City Outpatient Clinic',
-    code: 'KWR',
+    _id: 'kdr-city-branch',
+    name: 'Kowdiar City Branch (OPD & Daycare Centre)',
+    code: 'KDR',
     type: 'CITY_CLINIC',
     tagline: 'Premium City Outpatient Consultation & Specialty Care Center',
-    address: { street: 'Kowdiar Palace Road', city: 'Thiruvananthapuram', state: 'Kerala', pincode: '695003', coordinates: { lat: 8.5241, lng: 76.9637 } },
-    contact: { phone: ['+91 96566 56736'], email: 'kowdiar@susruthaayurveda.com', emergencyPhone: '+91 96566 56736' },
-    opdTimings: '09:00 AM - 07:00 PM (Mon - Sat)',
+    address: { street: 'Ground Floor, Urban Heights, Opp. Income Tax Office, Pipelane Road, Kowdiar', city: 'Thiruvananthapuram', state: 'Kerala', pincode: '695003', coordinates: { lat: 8.5241, lng: 76.9637 } },
+    contact: { phone: ['+91 80754 33728'], email: 'susruthaayurveda@gmail.com', emergencyPhone: '+91 96566 56736' },
+    opdTimings: '09:00 AM - 07:00 PM',
+    scheduleConfig: { openDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], startTime: '09:00', endTime: '19:00', slotDurationMinutes: 30, blockedDates: [] },
     bedCapacity: 0,
     features: ['Executive OPD Consultation', 'Daycare Panchakarma & Kizhi Therapy', 'In-house GMP Medicine Pharmacy'],
     isMainBranch: false,
@@ -126,8 +136,8 @@ export class PublicController {
   static async getHome(req: Request, res: Response) {
     try {
       const [branches, doctors, departments, packages, testimonials, faqs, conditions, treatments, settingsList] = await Promise.all([
-        Branch.find({ status: 'ACTIVE', isDeleted: false }).select('name code type tagline address contact opdTimings bedCapacity features isMainBranch coverImage').limit(10),
-        Doctor.find({ status: 'ACTIVE', isDeleted: false }).populate('departmentId', 'title slug').populate('assignedBranchIds', 'name code type').select('name slug designation qualifications registrationNumber experienceYears experienceText photo photoUrl bio rating quote consultationFee specialties languagesSpoken availability sortOrder isDirector isFeatured assignedBranchIds departmentId').limit(15),
+        Branch.find({ status: 'ACTIVE', isDeleted: false }).select('name code type tagline address contact opdTimings scheduleConfig bedCapacity features isMainBranch coverImage').limit(10),
+        Doctor.find({ status: 'ACTIVE', isDeleted: false }).populate('departmentId', 'title slug').populate('assignedBranchIds', 'name code type opdTimings scheduleConfig').select('name slug designation qualifications registrationNumber experienceYears experienceText photo photoUrl bio rating quote consultationFee specialties languagesSpoken availability sortOrder isDirector isFeatured assignedBranchIds departmentId status').limit(15),
         Department.find({ status: 'ACTIVE', isDeleted: false }).select('title slug code tagline overview icon image photo isFeatured').limit(12),
         CarePackage.find({ status: 'ACTIVE', isDeleted: false }).select('title slug subtitle durationDays overview inclusions targetAilments price isFeatured coverImage image galleryImages assignedBranchIds').limit(10),
         Testimonial.find({ status: 'ACTIVE', isFeatured: true, isDeleted: false }).select('patientName patientLocation treatmentReceived rating reviewText patientPhoto videoUrl').limit(10),
@@ -142,8 +152,14 @@ export class PublicController {
         settingsMap[s.key] = s.value;
       });
 
+      const hydratedBranches = branches.map((b: any) => {
+        const obj = b.toObject();
+        obj.scheduleConfig = resolveEffectiveBranchSchedule(obj);
+        return obj;
+      });
+
       const mappedDoctors = doctors.map((doc: any) => {
-        const obj = doc.toObject();
+        const obj = hydrateDoctorDynamicSchedules(doc.toObject(), hydratedBranches);
         if (!obj.photo && obj.photoUrl) obj.photo = obj.photoUrl;
         if (!obj.photoUrl && obj.photo) obj.photoUrl = obj.photo;
         return obj;
@@ -154,7 +170,7 @@ export class PublicController {
           hospitalName: settingsMap['GENERAL']?.hospitalName || 'SUSRUTHA Ayurvedhik Hospital',
           tagline: settingsMap['GENERAL']?.tagline || 'Research-backed 40-bed authentic Kerala Ayurveda hospital campus',
           settings: settingsMap,
-          branches: branches.length ? branches : FALLBACK_BRANCHES,
+          branches: hydratedBranches.length ? hydratedBranches : FALLBACK_BRANCHES,
           doctors: mappedDoctors.length ? mappedDoctors : FALLBACK_DOCTORS,
           departments,
           packages,
@@ -215,7 +231,11 @@ export class PublicController {
         Branch.countDocuments(query),
       ]);
 
-      const data = branches;
+      const data = branches.map((b: any) => {
+        const obj = b.toObject();
+        obj.scheduleConfig = resolveEffectiveBranchSchedule(obj);
+        return obj;
+      });
       const totalCount = total || data.length;
       return res.status(200).json(
         ApiResponse.success(data, 'Public branches fetched successfully', {
@@ -244,7 +264,7 @@ export class PublicController {
       let query: any = { status: 'ACTIVE', isDeleted: false };
 
       if (branchCode) {
-        const branch = await Branch.findOne({ code: (branchCode as string).toUpperCase() });
+        const branch = await resolveBranchDoc(branchCode);
         if (branch) {
           query.assignedBranchIds = branch._id;
         }
@@ -272,19 +292,20 @@ export class PublicController {
       const page = reqPage ? parseInt(reqPage as string, 10) : 1;
       const skip = (page - 1) * limit;
 
-      const [doctors, total] = await Promise.all([
+      const [doctors, total, activeBranches] = await Promise.all([
         Doctor.find(query)
           .populate('departmentId', 'title slug')
-          .populate('assignedBranchIds', 'name code type')
-          .select('name slug designation qualifications registrationNumber experienceYears experienceText photo photoUrl bio rating quote consultationFee specialties languagesSpoken availability sortOrder isDirector isFeatured assignedBranchIds departmentId')
+          .populate('assignedBranchIds', 'name code type opdTimings scheduleConfig')
+          .select('name slug designation qualifications registrationNumber experienceYears experienceText photo photoUrl bio rating quote consultationFee specialties languagesSpoken availability sortOrder isDirector isFeatured assignedBranchIds departmentId status')
           .sort({ sortOrder: 1, createdAt: -1 })
           .skip(skip)
           .limit(limit),
         Doctor.countDocuments(query),
+        Branch.find({ status: 'ACTIVE', isDeleted: false }),
       ]);
 
       const mapped = doctors.map((doc: any) => {
-        const obj = doc.toObject();
+        const obj = hydrateDoctorDynamicSchedules(doc.toObject(), activeBranches);
         if (!obj.photo && obj.photoUrl) obj.photo = obj.photoUrl;
         if (!obj.photoUrl && obj.photo) obj.photoUrl = obj.photo;
         return obj;
@@ -315,11 +336,14 @@ export class PublicController {
   // GET /api/v1/public/doctors/:slug
   static async getDoctorBySlug(req: Request, res: Response) {
     try {
-      const doctor = await Doctor.findOne({ slug: req.params.slug, status: 'ACTIVE', isDeleted: false })
-        .populate('departmentId', 'title slug')
-        .populate('assignedBranchIds', 'name code address');
+      const [doctor, activeBranches] = await Promise.all([
+        Doctor.findOne({ slug: req.params.slug, status: 'ACTIVE', isDeleted: false })
+          .populate('departmentId', 'title slug')
+          .populate('assignedBranchIds', 'name code address opdTimings scheduleConfig'),
+        Branch.find({ status: 'ACTIVE', isDeleted: false }),
+      ]);
       if (doctor) {
-        const obj = doctor.toObject();
+        const obj = hydrateDoctorDynamicSchedules(doctor.toObject(), activeBranches);
         if (!obj.photo && obj.photoUrl) obj.photo = obj.photoUrl;
         if (!obj.photoUrl && obj.photo) obj.photoUrl = obj.photo;
         return res.status(200).json(ApiResponse.success(obj, 'Doctor fetched successfully'));
@@ -536,14 +560,53 @@ export class PublicController {
     }
   }
 
+  // GET /api/v1/public/appointments/availability
+  static async getAppointmentAvailability(req: Request, res: Response) {
+    try {
+      const { branchId, branchCode, doctorId, doctorName, date } = req.query;
+      const result = await checkDoctorBranchDateAvailability({
+        branchRef: (branchId || branchCode) as string,
+        doctorRef: (doctorId || doctorName) as string,
+        date: date as string,
+        includePatientDetails: false,
+      });
+
+      return res.status(200).json(ApiResponse.success(result, 'Appointment availability checked successfully'));
+    } catch (err: any) {
+      return res.status(500).json({
+        success: false,
+        message: err?.message || 'Unable to check doctor availability right now.',
+      });
+    }
+  }
+
   // POST /api/v1/public/appointment
   static async bookAppointment(req: Request, res: Response) {
-    const { name, phone, email, date, doctorId, branchId, symptoms, timeSlot, preferredTimeSlot, consultationMode, patientAge, patientGender } = req.body;
+    const {
+      name,
+      phone,
+      email,
+      date,
+      appointmentDate,
+      doctorId,
+      doctorName,
+      branchId,
+      branchName,
+      symptoms,
+      healthIssueDescription,
+      timeSlot,
+      preferredTimeSlot,
+      consultationMode,
+      patientAge,
+      patientGender,
+    } = req.body;
     const cleanName = InputSanitizer.sanitizeString(name);
     const cleanPhone = InputSanitizer.sanitizeString(phone);
     const cleanEmail = email ? InputSanitizer.sanitizeString(email) : '';
-    const cleanSymptoms = symptoms ? InputSanitizer.sanitizeString(symptoms) : '';
-    const cleanSlot = InputSanitizer.sanitizeString(preferredTimeSlot || timeSlot || '10:00 AM') || '10:00 AM';
+    const rawSymptoms = symptoms || healthIssueDescription || '';
+    const cleanSymptoms = rawSymptoms ? InputSanitizer.sanitizeString(rawSymptoms) : '';
+    const rawSlot = InputSanitizer.sanitizeString(preferredTimeSlot || timeSlot || '10:00 AM') || '10:00 AM';
+    const cleanSlot = normalizeSlotLabel(rawSlot) || rawSlot;
 
     if (!cleanName || !cleanPhone) {
       throw ApiError.badRequest('Name and Phone are required for booking');
@@ -559,23 +622,45 @@ export class PublicController {
     };
     const consultationType = consultationModeMap[(consultationMode || 'IN_PERSON').toUpperCase()] || 'OPD_INPERSON';
 
-    let finalBranchId = branchId;
-    // For online consultations, branch is optional — skip branch requirement
-    if (!finalBranchId && consultationType !== 'ONLINE_VIDEO' && doctorId) {
-      try {
-        const doc = await Doctor.findById(doctorId);
-        if (doc && doc.assignedBranchIds && doc.assignedBranchIds.length > 0) {
-          finalBranchId = doc.assignedBranchIds[0];
-        }
-      } catch (e) {}
+    const resolvedDoctor = await resolveDoctorDoc(doctorId || doctorName);
+    let resolvedBranch = await resolveBranchDoc(branchId || branchName);
+
+    if (!resolvedBranch && consultationType !== 'ONLINE_VIDEO' && resolvedDoctor?.assignedBranchIds?.length) {
+      resolvedBranch = await resolveBranchDoc(resolvedDoctor.assignedBranchIds[0]);
     }
-    if (!finalBranchId) {
-      try {
-        const defaultBranch = (await Branch.findOne({ isMainBranch: true })) || (await Branch.findOne({ status: 'ACTIVE' }));
-        if (defaultBranch) {
-          finalBranchId = defaultBranch._id;
-        }
-      } catch (e) {}
+    if (!resolvedBranch) {
+      resolvedBranch =
+        (await Branch.findOne({ isMainBranch: true, isDeleted: false })) ||
+        (await Branch.findOne({ status: 'ACTIVE', isDeleted: false }));
+    }
+
+    const dateKey = getISTDateKey(date || appointmentDate);
+
+    // Server-side schedule & double-booking guard for in-person branch appointments
+    if (consultationType !== 'ONLINE_VIDEO' && resolvedDoctor && resolvedBranch) {
+      const availabilityCheck = await checkDoctorBranchDateAvailability({
+        branchRef: resolvedBranch._id,
+        doctorRef: resolvedDoctor._id,
+        date: dateKey,
+        includePatientDetails: false,
+      });
+
+      if (availabilityCheck.found && !availabilityCheck.isAvailable) {
+        throw ApiError.badRequest(
+          availabilityCheck.reason ||
+            `${resolvedDoctor.name} is not available at ${resolvedBranch.name} on ${dateKey}.`
+        );
+      }
+
+      const matchedSlot = availabilityCheck.slots.find(
+        (s) => normalizeSlotLabel(s.time) === cleanSlot
+      );
+      if (matchedSlot && matchedSlot.isBooked) {
+        throw new ApiError(
+          409,
+          `The ${cleanSlot} slot with ${resolvedDoctor.name} on ${dateKey} is already booked. Please choose another available time slot.`
+        );
+      }
     }
 
     const appointmentNumber = `APT-${Date.now().toString().slice(-6)}`;
@@ -587,10 +672,13 @@ export class PublicController {
       patientEmail: cleanEmail,
       patientAge: patientAge ? parseInt(String(patientAge), 10) : undefined,
       patientGender: patientGender ? (patientGender.toUpperCase() as 'MALE' | 'FEMALE' | 'OTHER') : undefined,
-      preferredDate: date ? new Date(date) : new Date(),
+      preferredDate: new Date(`${dateKey}T00:00:00.000+05:30`),
+      preferredDateKey: dateKey,
       preferredTimeSlot: cleanSlot,
-      doctorId: doctorId || undefined,
-      branchId: finalBranchId || undefined,
+      doctorId: resolvedDoctor?._id || undefined,
+      doctorName: resolvedDoctor?.name || (doctorName ? InputSanitizer.sanitizeString(doctorName) : undefined),
+      branchId: resolvedBranch?._id || undefined,
+      branchCode: resolvedBranch?.code || undefined,
       symptomsNote: cleanSymptoms,
       consultationType,
       status: 'PENDING',

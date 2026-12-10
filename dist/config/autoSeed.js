@@ -10,6 +10,7 @@ const Role_model_1 = require("../models/Role.model");
 const Setting_model_1 = require("../models/Setting.model");
 const logger_1 = require("../utils/logger");
 const AuditLog_model_1 = __importDefault(require("../models/AuditLog.model"));
+const seedSchedules_1 = require("../utils/seedSchedules");
 async function autoSeedSystemData() {
     try {
         // 1. Ensure Super Admin Role exists
@@ -155,6 +156,7 @@ async function autoSeedSystemData() {
             ]);
             logger_1.logger.info('Seeded initial audit activity log entries successfully.');
         }
+        await (0, seedSchedules_1.ensureDefaultSchedules)();
         logger_1.logger.info('Auto-seed super admin check completed successfully.');
     }
     catch (error) {

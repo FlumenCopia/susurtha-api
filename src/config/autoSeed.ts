@@ -5,6 +5,7 @@ import { Setting } from '../models/Setting.model';
 import { logger } from '../utils/logger';
 
 import AuditLog from '../models/AuditLog.model';
+import { ensureDefaultSchedules } from '../utils/seedSchedules';
 
 export async function autoSeedSystemData(): Promise<void> {
   try {
@@ -159,6 +160,8 @@ export async function autoSeedSystemData(): Promise<void> {
       ]);
       logger.info('Seeded initial audit activity log entries successfully.');
     }
+
+    await ensureDefaultSchedules();
 
     logger.info('Auto-seed super admin check completed successfully.');
   } catch (error: any) {

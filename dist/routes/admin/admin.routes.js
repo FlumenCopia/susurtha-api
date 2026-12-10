@@ -111,6 +111,7 @@ router.post('/departments', (0, auth_middleware_1.requirePermission)('department
 router.put('/departments/:id', (0, auth_middleware_1.requirePermission)('departments:write'), (0, asyncHandler_1.asyncHandler)(department_controller_1.DepartmentController.updateDepartment));
 router.delete('/departments/:id', (0, auth_middleware_1.requirePermission)('departments:write'), (0, asyncHandler_1.asyncHandler)(department_controller_1.DepartmentController.deleteDepartment));
 router.get('/appointments', (0, asyncHandler_1.asyncHandler)(appointment_controller_1.AppointmentController.getAllAppointments));
+router.get('/appointments/availability-check', (0, asyncHandler_1.asyncHandler)(appointment_controller_1.AppointmentController.checkAvailability));
 router.get('/appointments/:id', (0, asyncHandler_1.asyncHandler)(appointment_controller_1.AppointmentController.getAppointmentById));
 router.post('/appointments', (0, auth_middleware_1.requirePermission)('appointments:write'), (0, asyncHandler_1.asyncHandler)(appointment_controller_1.AppointmentController.createAppointment));
 router.put('/appointments/:id', (0, auth_middleware_1.requirePermission)('appointments:write'), (0, asyncHandler_1.asyncHandler)(appointment_controller_1.AppointmentController.updateAppointment));

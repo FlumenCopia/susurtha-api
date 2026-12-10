@@ -1,4 +1,13 @@
 import { Schema, Document } from 'mongoose';
+export interface IBranchScheduleConfig {
+    openDays: string[];
+    startTime: string;
+    endTime: string;
+    breakStart?: string;
+    breakEnd?: string;
+    slotDurationMinutes: number;
+    blockedDates?: string[];
+}
 export interface IBranch extends Document {
     name: string;
     code: string;
@@ -21,6 +30,7 @@ export interface IBranch extends Document {
         emergencyPhone?: string;
     };
     opdTimings: string;
+    scheduleConfig?: IBranchScheduleConfig;
     bedCapacity?: number;
     features: string[];
     coverImage?: string;

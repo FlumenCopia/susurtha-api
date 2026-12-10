@@ -1,4 +1,26 @@
 import { Schema, Document } from 'mongoose';
+export interface IDoctorMonthlyRule {
+    nth: number;
+    day: string;
+}
+export interface IDoctorAvailabilityEntry {
+    branchId?: Schema.Types.ObjectId;
+    branchCode?: string;
+    branchName?: string;
+    days: string[];
+    monthlyRules?: IDoctorMonthlyRule[];
+    useBranchTimings?: boolean;
+    startTime?: string;
+    endTime?: string;
+    breakStart?: string;
+    breakEnd?: string;
+    slotDurationMinutes?: number;
+    timings?: string;
+    scheduleSummary?: string;
+    timeSlots: string[];
+    blockedDates?: string[];
+    maxPatientsPerSlot?: number;
+}
 export interface IDoctor extends Document {
     name: string;
     slug: string;
@@ -21,11 +43,7 @@ export interface IDoctor extends Document {
     branchNames?: string[];
     quote?: string;
     consultationFee: number;
-    availability: {
-        branchId: Schema.Types.ObjectId;
-        days: string[];
-        timeSlots: string[];
-    }[];
+    availability: IDoctorAvailabilityEntry[];
     specialties: string[];
     languagesSpoken: string[];
     sortOrder: number;

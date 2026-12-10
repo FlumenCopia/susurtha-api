@@ -27,8 +27,27 @@ const DoctorSchema = new mongoose_1.Schema({
     availability: [
         {
             branchId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Branch' },
+            branchCode: { type: String, uppercase: true, trim: true },
+            branchName: { type: String, trim: true },
             days: [{ type: String }],
+            monthlyRules: [
+                {
+                    _id: false,
+                    nth: { type: Number },
+                    day: { type: String },
+                },
+            ],
+            useBranchTimings: { type: Boolean, default: true },
+            startTime: { type: String },
+            endTime: { type: String },
+            breakStart: { type: String },
+            breakEnd: { type: String },
+            slotDurationMinutes: { type: Number, default: 30 },
+            timings: { type: String },
+            scheduleSummary: { type: String },
             timeSlots: [{ type: String }],
+            blockedDates: [{ type: String }],
+            maxPatientsPerSlot: { type: Number, default: 1 },
         },
     ],
     specialties: [{ type: String }],

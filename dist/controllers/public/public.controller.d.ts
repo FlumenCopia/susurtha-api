@@ -13,6 +13,7 @@ export declare class PublicController {
     static getFacilities(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getTestimonials(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static getFaqs(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
+    static getAppointmentAvailability(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static bookAppointment(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static submitLead(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
     static submitFeedback(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;

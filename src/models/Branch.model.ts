@@ -1,8 +1,18 @@
 import { Schema, model, Document } from 'mongoose';
 
+export interface IBranchScheduleConfig {
+  openDays: string[];
+  startTime: string;
+  endTime: string;
+  breakStart?: string;
+  breakEnd?: string;
+  slotDurationMinutes: number;
+  blockedDates?: string[];
+}
+
 export interface IBranch extends Document {
   name: string;
-  code: string; // e.g. KTK, KWR
+  code: string; // e.g. KTK, KDR
   type: 'INPATIENT_HOSPITAL' | 'CITY_CLINIC' | 'DIAGNOSTIC_CENTER';
   tagline?: string;
   mapsUrl?: string;
@@ -19,6 +29,7 @@ export interface IBranch extends Document {
     emergencyPhone?: string;
   };
   opdTimings: string;
+  scheduleConfig?: IBranchScheduleConfig;
   bedCapacity?: number;
   features: string[];
   coverImage?: string;
@@ -55,6 +66,18 @@ const BranchSchema = new Schema<IBranch>(
       emergencyPhone: { type: String },
     },
     opdTimings: { type: String, default: '09:00 AM - 07:00 PM' },
+    scheduleConfig: {
+      openDays: {
+        type: [String],
+        default: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      },
+      startTime: { type: String, default: '09:00' },
+      endTime: { type: String, default: '19:00' },
+      breakStart: { type: String, default: '' },
+      breakEnd: { type: String, default: '' },
+      slotDurationMinutes: { type: Number, default: 30 },
+      blockedDates: { type: [String], default: [] },
+    },
     bedCapacity: { type: Number, default: 0 },
     features: [{ type: String }],
     coverImage: { type: String },

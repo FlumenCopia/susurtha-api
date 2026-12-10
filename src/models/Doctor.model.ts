@@ -1,5 +1,29 @@
 import { Schema, model, Document } from 'mongoose';
 
+export interface IDoctorMonthlyRule {
+  nth: number; // 1, 2, 3, 4, 5, or -1 (Last)
+  day: string; // 'Sunday', 'Monday', etc.
+}
+
+export interface IDoctorAvailabilityEntry {
+  branchId?: Schema.Types.ObjectId;
+  branchCode?: string;
+  branchName?: string;
+  days: string[];
+  monthlyRules?: IDoctorMonthlyRule[];
+  useBranchTimings?: boolean;
+  startTime?: string;
+  endTime?: string;
+  breakStart?: string;
+  breakEnd?: string;
+  slotDurationMinutes?: number;
+  timings?: string;
+  scheduleSummary?: string;
+  timeSlots: string[];
+  blockedDates?: string[];
+  maxPatientsPerSlot?: number;
+}
+
 export interface IDoctor extends Document {
   name: string;
   slug: string;
@@ -22,11 +46,7 @@ export interface IDoctor extends Document {
   branchNames?: string[];
   quote?: string;
   consultationFee: number;
-  availability: {
-    branchId: Schema.Types.ObjectId;
-    days: string[]; // e.g. ['Mon', 'Wed', 'Fri']
-    timeSlots: string[]; // e.g. ['09:00 AM - 01:00 PM', '04:00 PM - 07:00 PM']
-  }[];
+  availability: IDoctorAvailabilityEntry[];
   specialties: string[];
   languagesSpoken: string[];
   sortOrder: number;
@@ -64,8 +84,27 @@ const DoctorSchema = new Schema<IDoctor>(
     availability: [
       {
         branchId: { type: Schema.Types.ObjectId, ref: 'Branch' },
+        branchCode: { type: String, uppercase: true, trim: true },
+        branchName: { type: String, trim: true },
         days: [{ type: String }],
+        monthlyRules: [
+          {
+            _id: false,
+            nth: { type: Number },
+            day: { type: String },
+          },
+        ],
+        useBranchTimings: { type: Boolean, default: true },
+        startTime: { type: String },
+        endTime: { type: String },
+        breakStart: { type: String },
+        breakEnd: { type: String },
+        slotDurationMinutes: { type: Number, default: 30 },
+        timings: { type: String },
+        scheduleSummary: { type: String },
         timeSlots: [{ type: String }],
+        blockedDates: [{ type: String }],
+        maxPatientsPerSlot: { type: Number, default: 1 },
       },
     ],
     specialties: [{ type: String }],

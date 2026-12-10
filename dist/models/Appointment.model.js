@@ -10,14 +10,17 @@ const AppointmentSchema = new mongoose_1.Schema({
     patientAge: { type: Number },
     patientGender: { type: String, enum: ['MALE', 'FEMALE', 'OTHER'] },
     branchId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Branch' },
+    branchCode: { type: String, uppercase: true, trim: true },
     departmentId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Department' },
     doctorId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Doctor' },
+    doctorName: { type: String, trim: true },
     consultationType: {
         type: String,
         enum: ['OPD_INPERSON', 'ONLINE_VIDEO', 'HOME_VISIT'],
         default: 'OPD_INPERSON',
     },
     preferredDate: { type: Date, default: Date.now },
+    preferredDateKey: { type: String, trim: true },
     preferredTimeSlot: { type: String, default: '10:00 AM' },
     symptomsNote: { type: String },
     status: {
@@ -30,4 +33,5 @@ const AppointmentSchema = new mongoose_1.Schema({
 }, { timestamps: true });
 AppointmentSchema.index({ branchId: 1, preferredDate: 1 });
 AppointmentSchema.index({ doctorId: 1, preferredDate: 1 });
+AppointmentSchema.index({ branchId: 1, doctorId: 1, preferredDateKey: 1 });
 exports.Appointment = (0, mongoose_1.model)('Appointment', AppointmentSchema);
